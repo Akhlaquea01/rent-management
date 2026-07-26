@@ -216,8 +216,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
 
     res.status(200).json({ shops });
-  } catch (err) {
+  } catch (err: any) {
     console.error(`Error fetching year data for ${year}:`, err);
-    res.status(500).json({ error: "Failed to fetch year data" });
+    res.status(500).json({ error: "Failed to fetch year data", details: err?.message || String(err) });
   }
 }

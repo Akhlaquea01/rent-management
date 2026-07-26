@@ -79,8 +79,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     });
 
     res.status(200).json(spendingData);
-  } catch (err) {
+  } catch (err: any) {
     console.error("Error fetching expenses:", err);
-    res.status(500).json({ error: "Failed to fetch expenses" });
+    res.status(500).json({ error: "Failed to fetch expenses", details: err?.message || String(err) });
   }
 }

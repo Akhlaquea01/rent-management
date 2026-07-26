@@ -64,8 +64,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     });
 
     res.status(200).json({ advanceTransactions: grouped });
-  } catch (err) {
+  } catch (err: any) {
     console.error("Error fetching advance transactions:", err);
-    res.status(500).json({ error: "Failed to fetch advance transactions" });
+    res.status(500).json({ error: "Failed to fetch advance transactions", details: err?.message || String(err) });
   }
 }

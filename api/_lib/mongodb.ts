@@ -3,11 +3,13 @@ import { MongoClient, Db } from "mongodb";
 
 const DEFAULT_DB_NAME = "Rent_Management";
 
-// Safely set public DNS resolvers if supported by environment
-try {
-  dns.setServers(["8.8.8.8", "1.1.1.1"]);
-} catch {
-  // Ignore DNS setServers errors in environments where restricted
+// Safely set public DNS resolvers if supported and in local development environment only
+if (!process.env.VERCEL) {
+  try {
+    dns.setServers(["8.8.8.8", "1.1.1.1"]);
+  } catch {
+    // Ignore DNS setServers errors in environments where restricted
+  }
 }
 
 declare global {

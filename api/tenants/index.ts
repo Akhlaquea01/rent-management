@@ -99,8 +99,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }));
 
     res.status(200).json(tenants);
-  } catch (err) {
+  } catch (err: any) {
     console.error("Error fetching tenants:", err);
-    res.status(500).json({ error: "Failed to fetch tenants" });
+    res.status(500).json({ error: "Failed to fetch tenants", details: err?.message || String(err) });
   }
 }
