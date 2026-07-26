@@ -2,6 +2,10 @@
 
 A comprehensive, modern web application for managing rent collection, tenant tracking, and reporting for commercial properties with 150+ shops. Built with React 18, TypeScript, and Material-UI for optimal performance and user experience.
 
+> 📖 **Architecture & Issue Documentation**:
+> - [Feature Architecture & Data Pipeline Analysis](file:///e:/rent-management/FEATURE_ARCHITECTURE_ANALYSIS.md)
+> - [GitHub Issue: Inactive & Historical Shop Loading Bug (Shop 065)](file:///e:/rent-management/GITHUB_ISSUE_SHOP_HISTORICAL_LOADING.md)
+
 ## 🚀 Core Features Overview
 
 ### 1. **Expenditure Dashboard** 💰

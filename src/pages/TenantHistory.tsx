@@ -306,7 +306,7 @@ const SummarySection: React.FC<{
 
 
 const TenantHistory: React.FC = () => {
-  const { state, fetchYearData, isYearLoading } = useRentContext();
+  const { state, fetchYearData, isYearLoading, loadAllYearsData, areAllYearsLoaded } = useRentContext();
   const { data } = state;
   const [selectedShopNumber, setSelectedShopNumber] = useState("");
   const [selectedYear, setSelectedYear] = useState<string>(new Date().getFullYear().toString());
@@ -323,6 +323,14 @@ const TenantHistory: React.FC = () => {
 
   const allYearOptions = ["All Years", ...availableYears];
 
+  // Eagerly load every year's data on mount so the shop dropdown and "All Years"
+  // aggregation include historical/inactive shops without requiring the user to
+  // manually switch the Year dropdown first.
+  React.useEffect(() => {
+    loadAllYearsData();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   // Fetch year data when selected year changes (if not "All Years")
   React.useEffect(() => {
     if (selectedYear && selectedYear !== "All Years" && !data.years[selectedYear] && !isYearLoading(selectedYear)) {
@@ -330,9 +338,12 @@ const TenantHistory: React.FC = () => {
     }
   }, [selectedYear, data.years, fetchYearData, isYearLoading]);
 
-  // Get all shops from all years
+  // Get all shops from all years, newest year first so the dedup below
+  // deterministically prefers the most recent record for a given shop number.
   const allShops: Array<{ shopNumber: string; tenant: any; year: string }> = [];
-  Object.entries(data.years).forEach(([year, yearData]: [string, any]) => {
+  availableYears.forEach((year) => {
+    const yearData = data.years[year];
+    if (!yearData) return;
     Object.entries(yearData.shops).forEach(
       ([shopNumber, shop]: [string, any]) => {
         allShops.push({
@@ -755,7 +766,7 @@ const TenantHistory: React.FC = () => {
               <Typography variant="h6" gutterBottom>
                 Select Shop & Year
               </Typography>
-              <FormControl fullWidth sx={{ mb: 2 }}>
+              <FormControl fullWidth sx={{ mb: !areAllYearsLoaded() ? 0.5 : 2 }}>
                 <InputLabel>Choose Shop</InputLabel>
                 <Select
                   value={selectedShopNumber}
@@ -771,6 +782,11 @@ const TenantHistory: React.FC = () => {
                   ))}
                 </Select>
               </FormControl>
+              {!areAllYearsLoaded() && (
+                <Typography variant="caption" color="text.secondary" sx={{ display: "block", mb: 1.5 }}>
+                  Loading historical shops…
+                </Typography>
+              )}
 
               <FormControl fullWidth>
                 <InputLabel>Select Year</InputLabel>

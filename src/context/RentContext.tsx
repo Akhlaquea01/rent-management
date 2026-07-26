@@ -62,7 +62,16 @@ const rentReducer = (state: RentState, action: RentAction): RentState => {
       return { ...state, error: action.payload };
 
     case "SET_DATA":
-      return { ...state, data: action.payload, loading: false, error: null };
+      return {
+        ...state,
+        data: {
+          ...state.data,
+          ...action.payload,
+          years: { ...state.data.years, ...action.payload.years },
+        },
+        loading: false,
+        error: null,
+      };
 
     case "SET_YEAR_LOADING": {
       const { year, loading } = action.payload;
