@@ -388,7 +388,7 @@ const ExpenditureDashboard: React.FC = () => {
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [appliedFilters.year]);
 
   useEffect(() => {
     fetchData();
