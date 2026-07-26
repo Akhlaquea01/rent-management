@@ -1,7 +1,7 @@
 import { ExpenditureData, Expense, MonthlySummary, YearlySummary } from '../types';
 
 // API endpoint for expenditure data
-const EXPENDITURE_API_URL = 'https://akhlaquea01.github.io/records_siwaipatti/expenses.json';
+const EXPENDITURE_API_URL = '/api/expenses';
 
 // Interface for API response
 interface ApiExpenseResponse {

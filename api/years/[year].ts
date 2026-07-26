@@ -1,0 +1,223 @@
+import type { VercelRequest, VercelResponse } from "@vercel/node";
+import { getDb } from "../_lib/mongodb";
+
+// rent_ledger.payment_status / partially_paid -> the app's MonthlyData.status enum.
+function normalizeStatus(
+  paymentStatus: string | undefined,
+  partiallyPaid: unknown
+): "Paid" | "Pending" | "Partial" {
+  if (partiallyPaid) {
+    return "Partial";
+  }
+  const s = (paymentStatus || "").toLowerCase();
+  if (s === "paid") return "Paid";
+  if (s === "partial" || s === "partially paid") return "Partial";
+  return "Pending";
+}
+
+// Joins tenant_details + rent_ledger for one year into the existing
+// { shops: { [shopNumber]: ShopData } } shape RentContext.fetchYearData expects,
+// so the reducer and every page reading state.data.years[year] need no changes.
+export default async function handler(req: VercelRequest, res: VercelResponse) {
+  if (req.method !== "GET") {
+    res.status(405).json({ error: "Method not allowed" });
+    return;
+  }
+
+  const yearParam = req.query.year;
+  const year = Number(Array.isArray(yearParam) ? yearParam[0] : yearParam);
+  if (!year || Number.isNaN(year)) {
+    res.status(400).json({ error: "Invalid year" });
+    return;
+  }
+
+  try {
+    const db = await getDb();
+
+    const shopNoParam = req.query.shop_no;
+    const ledgerFilter: Record<string, any> = { rent_year: year };
+
+    if (shopNoParam && typeof shopNoParam === "string") {
+      ledgerFilter.shop_no = shopNoParam;
+    }
+
+    // Field projection to fetch only required fields and reduce payload / BSON decoding overhead
+    const ledgerDocs = await db
+      .collection("rent_ledger")
+      .find(
+        ledgerFilter,
+        {
+          projection: {
+            shop_no: 1,
+            rent_month: 1,
+            monthly_rent: 1,
+            amount_paid: 1,
+            payment_status: 1,
+            partially_paid: 1,
+            payment_date: 1,
+            Comments: 1,
+            advance_deducted: 1,
+            tenant_name: 1,
+          },
+        }
+      )
+      .toArray();
+
+    // Group ledger documents by shop_no in a Map for O(1) lookups
+    const ledgerByShop = new Map<string, any[]>();
+    const shopNoSet = new Set<string>();
+
+    for (const doc of ledgerDocs) {
+      if (!doc.shop_no) continue;
+      shopNoSet.add(doc.shop_no);
+      let list = ledgerByShop.get(doc.shop_no);
+      if (!list) {
+        list = [];
+        ledgerByShop.set(doc.shop_no, list);
+      }
+      list.push(doc);
+    }
+
+    const shopNumbers = Array.from(shopNoSet);
+
+    const tenantDocs = shopNumbers.length
+      ? await db
+          .collection("tenant_details")
+          .find(
+            { shop_no: { $in: shopNumbers } },
+            {
+              projection: {
+                shop_no: 1,
+                tenant_name: 1,
+                tenant_name_hindi: 1,
+                mobile_number: 1,
+                email: 1,
+                address: 1,
+                status: 1,
+                agreement_status: 1,
+                total_due: 1,
+                due_months: 1,
+                monthly_rent: 1,
+                advance_paid: 1,
+                advance_remaining: 1,
+              },
+            }
+          )
+          .toArray()
+      : [];
+    const tenantByShop = new Map<string, any>(
+      tenantDocs.map((d: any) => [d.shop_no, d])
+    );
+
+    const snapshotDocs = shopNumbers.length
+      ? await db
+          .collection("annual_shop_snapshots")
+          .find({ rent_year: year, shop_no: { $in: shopNumbers } })
+          .toArray()
+      : [];
+    const snapshotByShop = new Map<string, any>(
+      snapshotDocs.map((d: any) => [d.shop_no, d])
+    );
+
+    const currentYear = new Date().getFullYear();
+    const isPastYear = year < currentYear;
+
+    // For past years, query rent_ledger up to requested year to compute point-in-time dues
+    const historicalDuesByShop = new Map<string, { totalDues: number; dueMonths: string[] }>();
+
+    if (isPastYear && shopNumbers.length > 0) {
+      const unpaidLedgerDocs = await db
+        .collection("rent_ledger")
+        .find({
+          rent_year: { $lte: year },
+          shop_no: { $in: shopNumbers },
+          $or: [
+            { payment_status: { $in: ["Due", "Pending", "Unpaid", "due", "pending"] } },
+            { partially_paid: 1 },
+          ],
+        })
+        .toArray();
+
+      for (const doc of unpaidLedgerDocs) {
+        const unpaid =
+          (doc.monthly_rent || 0) - (doc.amount_paid || 0) - (doc.advance_deducted || 0);
+        if (unpaid > 0) {
+          let entry = historicalDuesByShop.get(doc.shop_no);
+          if (!entry) {
+            entry = { totalDues: 0, dueMonths: [] };
+            historicalDuesByShop.set(doc.shop_no, entry);
+          }
+          entry.totalDues += unpaid;
+          entry.dueMonths.push(`${doc.rent_month} ${doc.rent_year}`);
+        }
+      }
+    }
+
+    const shops: Record<string, any> = {};
+
+    for (const shopNo of shopNumbers) {
+      const tenantDoc = tenantByShop.get(shopNo);
+      const snapshotDoc = snapshotByShop.get(shopNo);
+      const shopLedgerDocs = ledgerByShop.get(shopNo) || [];
+
+      const monthlyData: Record<string, any> = {};
+      shopLedgerDocs.forEach((doc: any) => {
+        monthlyData[doc.rent_month] = {
+          rent: doc.monthly_rent ?? 0,
+          paid: doc.amount_paid ?? 0,
+          status: normalizeStatus(doc.payment_status, doc.partially_paid),
+          date: doc.payment_date ? new Date(doc.payment_date).toISOString() : "",
+          comment: doc.Comments ?? "",
+          advanceUsed: doc.advance_deducted ?? 0,
+        };
+      });
+
+      // Fallback tenant name from snapshot / ledger's own denormalized field
+      const fallbackName = snapshotDoc?.tenant_name ?? shopLedgerDocs[0]?.tenant_name ?? "Unknown";
+
+      const histDues = historicalDuesByShop.get(shopNo);
+      const totalDuesVal = snapshotDoc?.total_dues ?? (
+        isPastYear
+          ? histDues?.totalDues ?? 0
+          : tenantDoc?.total_due ?? 0
+      );
+      const dueMonthsVal = snapshotDoc?.due_months ?? (
+        isPastYear
+          ? histDues?.dueMonths ?? []
+          : tenantDoc?.due_months
+          ? String(tenantDoc.due_months)
+              .split(",")
+              .map((s: string) => s.trim())
+              .filter(Boolean)
+          : []
+      );
+
+      shops[shopNo] = {
+        tenant: {
+          name: tenantDoc?.tenant_name ?? fallbackName,
+          tenant_name_hindi: tenantDoc?.tenant_name_hindi ?? "",
+          phoneNumber: tenantDoc?.mobile_number ?? "",
+          email: tenantDoc?.email ?? "",
+          address: tenantDoc?.address ?? "",
+          status: tenantDoc?.status ?? "Inactive",
+          agreementDate: tenantDoc?.agreement_status ?? "",
+          total_due: totalDuesVal,
+          due_months: Array.isArray(dueMonthsVal) ? dueMonthsVal.join(", ") : dueMonthsVal,
+        },
+        rentAmount: snapshotDoc?.rent_amount ?? tenantDoc?.monthly_rent ?? shopLedgerDocs[0]?.monthly_rent ?? 0,
+        advanceAmount: snapshotDoc?.advance_amount ?? tenantDoc?.advance_remaining ?? tenantDoc?.advance_paid ?? 0,
+        previousYearDues: {
+          totalDues: totalDuesVal,
+          dueMonths: dueMonthsVal,
+          description: isPastYear ? "Unpaid rents up to this year" : "",
+        },
+        monthlyData,
+      };
+    }
+
+    res.status(200).json({ shops });
+  } catch (err) {
+    console.error(`Error fetching year data for ${year}:`, err);
+    res.status(500).json({ error: "Failed to fetch year data" });
+  }
+}

@@ -474,3 +474,6 @@ REACT_APP_CURRENCY=₹
 **Built with ❤️ for efficient rent management**
 
 *This comprehensive rent management system provides all necessary tools for managing commercial property rentals with advanced features for tracking, reporting, and analysis.* 
+
+
+<!-- npx vercel dev -->

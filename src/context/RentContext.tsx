@@ -225,15 +225,12 @@ export const RentProvider: React.FC<RentProviderProps> = ({ children }) => {
     loadingYears: new Set<string>(),
   });
 
-  // Fetch advance transactions from data.json
+  // Fetch advance transactions from the MongoDB-backed API
   const fetchAdvanceTransactions = async () => {
     try {
-      const res = await fetch(
-        "https://akhlaquea01.github.io/records_siwaipatti/data.json"
-      );
+      const res = await fetch("/api/advance-transactions");
       const json = await res.json();
 
-      // data.json now only contains advanceTransactions
       const transformedData = {
         years: {},
         advanceTransactions: json.advanceTransactions || {},
@@ -270,81 +267,13 @@ export const RentProvider: React.FC<RentProviderProps> = ({ children }) => {
     dispatch({ type: "SET_YEAR_LOADING", payload: { year, loading: true } });
 
     try {
-      const res = await fetch(
-        `https://akhlaquea01.github.io/records_siwaipatti/${year}.json`
-      );
+      const res = await fetch(`/api/years/${year}`);
 
       if (!res.ok) {
-        if (res.status === 404) {
-          // If year data is missing (e.g. 2026), try to load previous year (2025)
-          // to get the list of active shops
-          const prevYear = (parseInt(year) - 1).toString();
-          console.warn(`Year ${year} not found, checking ${prevYear}...`);
-
-          try {
-            const prevRes = await fetch(
-              `https://akhlaquea01.github.io/records_siwaipatti/${prevYear}.json`
-            );
-
-            if (prevRes.ok) {
-              const prevJson = await prevRes.json();
-              const prevYearData = prevJson[prevYear];
-
-              // Save previous year data to state so reports can access it
-              dispatch({
-                type: "SET_YEAR_DATA",
-                payload: { year: prevYear, yearData: prevYearData }
-              });
-
-              // Creates a new year structure based on previous year's shops
-              // Preserves shop details and tenant status, but clears monthly data
-              const newYearShops: any = {};
-
-              Object.entries(prevYearData.shops).forEach(([shopNo, shopData]: [string, any]) => {
-                // Only carry over active shops
-                if (shopData.tenant && shopData.tenant.status === 'Active') {
-                  newYearShops[shopNo] = {
-                    ...shopData,
-                    monthlyData: {}, // Reset monthly data for new year
-                    // Carry over dues from previous year JSON as it was updated
-                    previousYearDues: shopData.previousYearDues
-                  };
-                }
-              });
-
-              dispatch({
-                type: "SET_YEAR_DATA",
-                payload: { year, yearData: { shops: newYearShops } }
-              });
-              return;
-            }
-          } catch (prevErr) {
-            console.error(`Failed to fallback to ${prevYear}:`, prevErr);
-          }
-
-          // If fallback fails or no previous data, initialize as empty
-          dispatch({
-            type: "SET_YEAR_DATA",
-            payload: { year, yearData: { shops: {} } }
-          });
-          return;
-        }
         throw new Error(`Failed to load data for year ${year}`);
       }
 
-      const json = await res.json();
-
-      // Extract the year data from the response
-      const yearData = json[year];
-      if (!yearData) {
-        // If JSON exists but year key is missing, treat as empty
-        dispatch({
-          type: "SET_YEAR_DATA",
-          payload: { year, yearData: { shops: {} } }
-        });
-        return;
-      }
-
+      const yearData = await res.json();
       dispatch({ type: "SET_YEAR_DATA", payload: { year, yearData } });
     } catch (err) {
       console.error(`Error loading year ${year}:`, err);
@@ -430,13 +359,17 @@ export const RentProvider: React.FC<RentProviderProps> = ({ children }) => {
     }
   };
 
-  // Function to manually load all years data
+  // Function to manually load all years data concurrently
   const loadAllYearsData = async () => {
+    const promises: Promise<void>[] = [];
     for (let year = 2019; year <= new Date().getFullYear(); year++) {
       const yearStr = year.toString();
       if (!state.data.years[yearStr] && !state.loadingYears.has(yearStr)) {
-        fetchYearData(yearStr);
+        promises.push(fetchYearData(yearStr));
       }
+    }
+    if (promises.length > 0) {
+      await Promise.all(promises);
     }
   };
 
@@ -461,11 +394,15 @@ export const RentProvider: React.FC<RentProviderProps> = ({ children }) => {
     return years.sort().reverse();
   };
 
-  // Load initial data on mount (load advance transactions and current year by default)
+  // Load initial data concurrently on mount
   useEffect(() => {
-    const currentYear = new Date().getFullYear().toString(); // Use actual current year
-    fetchAdvanceTransactions();
-    fetchYearData(currentYear);
+    const currentYear = new Date().getFullYear().toString();
+    Promise.all([
+      fetchAdvanceTransactions(),
+      fetchYearData(currentYear)
+    ]).catch((err) => {
+      console.error("Error loading initial data:", err);
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

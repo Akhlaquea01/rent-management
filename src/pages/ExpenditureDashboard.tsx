@@ -65,7 +65,7 @@ import {
   ComposedChart
 } from 'recharts';
 // API endpoint for expenditure data
-const EXPENDITURE_API_URL = 'https://akhlaquea01.github.io/records_siwaipatti/expenses.json';
+const EXPENDITURE_API_URL = '/api/expenses';
 
 // Types
 interface Transaction {
@@ -334,8 +334,10 @@ const ExpenditureDashboard: React.FC = () => {
       setRetryAttempt(retryCount);
 
 
-      // Simple fetch without CORS mode (same as RentContext)
-      const response = await fetch(EXPENDITURE_API_URL);
+      const queryUrl = appliedFilters.year && appliedFilters.year !== 'all' 
+        ? `${EXPENDITURE_API_URL}?year=${appliedFilters.year}` 
+        : EXPENDITURE_API_URL;
+      const response = await fetch(queryUrl);
 
       if (!response.ok) {
         if (response.status === 404) {

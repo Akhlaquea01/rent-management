@@ -120,7 +120,7 @@ const TenantManagement: React.FC = () => {
       try {
         setLoading(true);
         setError(null);
-        const response = await fetch('https://akhlaquea01.github.io/records_siwaipatti/tenant.json');
+        const response = await fetch('/api/tenants');
 
         if (!response.ok) {
           if (response.status === 404) {
