@@ -9,14 +9,6 @@ import {
   InputLabel,
   Select,
   MenuItem,
-  Table,
-  TableBody,
-  TableCell,
-  TableContainer,
-  TableHead,
-  TableRow,
-  Paper,
-  Chip,
   Button,
 } from '@mui/material';
 import * as XLSX from 'xlsx';
@@ -24,6 +16,7 @@ import { useRentContext } from "../context/RentContext";
 import { sortByShopNumber } from "../utils/shopUtils";
 import { downloadWorkbookSheet } from "../utils/xlsxExport";
 import AsyncStateWrapper from "../components/AsyncStateWrapper";
+import TransactionTimeline from "../components/TransactionTimeline";
 
 const AdvanceTracker: React.FC = () => {
   const { state } = useRentContext();
@@ -163,60 +156,13 @@ const AdvanceTracker: React.FC = () => {
                 Transaction History
               </Typography>
               {selectedShop ? (
-                <TableContainer component={Paper}>
-                  <Table>
-                    <TableHead>
-                      <TableRow>
-                        <TableCell>Date</TableCell>
-                        <TableCell>Type</TableCell>
-                        <TableCell>Amount</TableCell>
-                        <TableCell>Description</TableCell>
-                      </TableRow>
-                    </TableHead>
-                    <TableBody>
-                      {transactions.length > 0 ? (
-                        transactions.map((transaction: any, idx: number) => (
-                          <TableRow key={idx}>
-                            <TableCell>
-                              {new Date(transaction.date).toLocaleDateString()}
-                            </TableCell>
-                            <TableCell>
-                              <Chip
-                                label={transaction.type}
-                                color={
-                                  transaction.type === "Deposit"
-                                    ? "success"
-                                    : "warning"
-                                }
-                                size="small"
-                              />
-                            </TableCell>
-                            <TableCell>
-                              <Typography
-                                color={
-                                  transaction.type === "Deposit"
-                                    ? "success.main"
-                                    : "warning.main"
-                                }
-                                sx={{ fontWeight: "bold" }}
-                              >
-                                {transaction.type === "Deposit" ? "+" : "-"}₹
-                                {transaction.amount.toLocaleString()}
-                              </Typography>
-                            </TableCell>
-                            <TableCell>{transaction.description}</TableCell>
-                          </TableRow>
-                        ))
-                      ) : (
-                        <TableRow>
-                          <TableCell colSpan={4} align="center">
-                            No transactions found
-                          </TableCell>
-                        </TableRow>
-                      )}
-                    </TableBody>
-                  </Table>
-                </TableContainer>
+                transactions.length > 0 ? (
+                  <TransactionTimeline transactions={transactions} />
+                ) : (
+                  <Typography color="textSecondary" align="center">
+                    No transactions found
+                  </Typography>
+                )
               ) : (
                 <Typography color="textSecondary" align="center">
                   Select a tenant to view transaction history

@@ -33,21 +33,34 @@ import toast from 'react-hot-toast';
 import CollectionGraphs from "../components/CollectionGraphs";
 import AsyncStateWrapper from "../components/AsyncStateWrapper";
 import DashboardSkeleton from "../components/skeletons/DashboardSkeleton";
+import TenantAvatar from "../components/TenantAvatar";
+import { useCountUp } from "../hooks/useCountUp";
 
 
 
 const StatCard: React.FC<{
   title: string;
   value: string | number;
+  numericValue?: number;
+  formatValue?: (n: number) => string;
   icon: React.ReactNode;
   color: string;
   subtitle?: string;
-}> = ({ title, value, icon, color, subtitle }) => {
+}> = ({ title, value, numericValue, formatValue, icon, color, subtitle }) => {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down("md"));
+  const animatedValue = useCountUp(numericValue ?? 0);
+  const displayValue = numericValue !== undefined && formatValue ? formatValue(animatedValue) : value;
 
   return (
-    <Card sx={{ height: "100%" }}>
+    <Card
+      sx={{
+        height: "100%",
+        border: "0.5px solid transparent",
+        transition: (t) => t.transitions.create(["transform", "border-color"]),
+        "&:hover": { transform: "translateY(-3px)", borderColor: "divider" },
+      }}
+    >
       <CardContent sx={{ p: isMobile ? 1.5 : 2 }}>
         <Box
           sx={{
@@ -69,7 +82,7 @@ const StatCard: React.FC<{
               component="div"
               sx={{ fontWeight: "bold" }}
             >
-              {value}
+              {displayValue}
             </Typography>
             {subtitle && (
               <Typography
@@ -167,6 +180,11 @@ const Dashboard: React.FC = () => {
     return sum + (shop.advanceAmount || 0);
   }, 0);
 
+  const collectionRate =
+    totalRentCollected + totalDues > 0
+      ? (totalRentCollected / (totalRentCollected + totalDues)) * 100
+      : 0;
+
   const stats = {
     totalShops,
     activeShops,
@@ -174,6 +192,7 @@ const Dashboard: React.FC = () => {
     totalRentCollected,
     totalDues,
     totalAdvance,
+    collectionRate,
   };
 
 
@@ -229,6 +248,8 @@ const Dashboard: React.FC = () => {
           <StatCard
             title="Total Shops"
             value={stats.totalShops}
+            numericValue={stats.totalShops}
+            formatValue={(n) => Math.round(n).toLocaleString()}
             icon={<PeopleIcon sx={{ color: "white" }} />}
             color="#1976d2"
             subtitle={`${stats.activeShops} Active, ${stats.inactiveShops} Inactive`}
@@ -238,6 +259,8 @@ const Dashboard: React.FC = () => {
           <StatCard
             title="Rent Collected"
             value={`₹${stats.totalRentCollected.toLocaleString()}`}
+            numericValue={stats.totalRentCollected}
+            formatValue={(n) => `₹${Math.round(n).toLocaleString()}`}
             icon={<PaymentIcon sx={{ color: "white" }} />}
             color="#2e7d32"
             subtitle="Total collected this year"
@@ -247,6 +270,8 @@ const Dashboard: React.FC = () => {
           <StatCard
             title="Total Dues"
             value={`₹${stats.totalDues.toLocaleString()}`}
+            numericValue={stats.totalDues}
+            formatValue={(n) => `₹${Math.round(n).toLocaleString()}`}
             icon={<WarningIcon sx={{ color: "white" }} />}
             color="#ed6c02"
             subtitle="Pending payments"
@@ -256,9 +281,22 @@ const Dashboard: React.FC = () => {
           <StatCard
             title="Advance Balance"
             value={`₹${stats.totalAdvance.toLocaleString()}`}
+            numericValue={stats.totalAdvance}
+            formatValue={(n) => `₹${Math.round(n).toLocaleString()}`}
             icon={<AccountBalanceIcon sx={{ color: "white" }} />}
             color="#9c27b0"
             subtitle="Total advance deposits"
+          />
+        </Grid>
+        <Grid item xs={12} sm={6} md={3} sx={{ minWidth: 0 }}>
+          <StatCard
+            title="Collection Rate"
+            value={`${stats.collectionRate.toFixed(1)}%`}
+            numericValue={stats.collectionRate}
+            formatValue={(n) => `${n.toFixed(1)}%`}
+            icon={<PaymentIcon sx={{ color: "white" }} />}
+            color="#0288d1"
+            subtitle="Collected vs. collected + dues"
           />
         </Grid>
       </Grid>
@@ -385,22 +423,25 @@ const Dashboard: React.FC = () => {
                           alignItems: "center",
                         }}
                       >
-                        <Box>
-                          <Typography variant="subtitle2">
-                            {shop.tenant.name}
-                          </Typography>
-                          <Typography variant="body2" color="textSecondary">
-                            Shop {shop.shopNumber}
-                          </Typography>
-                          {showInactiveShops && (
-                            <Typography 
-                              variant="caption" 
-                              color={shop.tenant.status === "Active" ? "success.main" : "error.main"}
-                              sx={{ fontWeight: "bold" }}
-                            >
-                              {shop.tenant.status}
+                        <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+                          <TenantAvatar name={shop.tenant.name} size={32} />
+                          <Box>
+                            <Typography variant="subtitle2">
+                              {shop.tenant.name}
                             </Typography>
-                          )}
+                            <Typography variant="body2" color="textSecondary">
+                              Shop {shop.shopNumber}
+                            </Typography>
+                            {showInactiveShops && (
+                              <Typography
+                                variant="caption"
+                                color={shop.tenant.status === "Active" ? "success.main" : "error.main"}
+                                sx={{ fontWeight: "bold" }}
+                              >
+                                {shop.tenant.status}
+                              </Typography>
+                            )}
+                          </Box>
                         </Box>
                         <Box sx={{ textAlign: "right" }}>
                           <Typography
@@ -434,7 +475,12 @@ const Dashboard: React.FC = () => {
                     <TableBody>
                       {overdueShops.map((shop: any) => (
                         <TableRow key={shop.shopNumber}>
-                          <TableCell>{shop.tenant.name}</TableCell>
+                          <TableCell>
+                            <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+                              <TenantAvatar name={shop.tenant.name} size={26} />
+                              {shop.tenant.name}
+                            </Box>
+                          </TableCell>
                           <TableCell>{shop.shopNumber}</TableCell>
                           {showInactiveShops && (
                             <TableCell>
