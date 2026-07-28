@@ -63,7 +63,8 @@ const theme = createTheme({
   typography: {
     fontFamily: '"Excalifont","Roboto", "Helvetica", "Arial", sans-serif',
     h4: {
-      fontWeight: 600,
+      fontWeight: 700,
+      letterSpacing: "-0.01em",
     },
     h5: {
       fontWeight: 600,
@@ -71,9 +72,12 @@ const theme = createTheme({
     h6: {
       fontWeight: 600,
     },
+    subtitle2: {
+      fontWeight: 600,
+    },
   },
   shape: {
-    borderRadius: 8,
+    borderRadius: 12,
   },
   transitions: {
     duration: {
@@ -91,8 +95,21 @@ const theme = createTheme({
     MuiCard: {
       styleOverrides: {
         root: {
-          boxShadow: "0 2px 8px rgba(0,0,0,0.1)",
-          borderRadius: 8,
+          boxShadow: "0 1px 3px rgba(15,23,42,0.06), 0 1px 2px rgba(15,23,42,0.04)",
+          borderRadius: 12,
+          border: "1px solid rgba(15,23,42,0.06)",
+          transition: "box-shadow 200ms cubic-bezier(.3,.8,.4,1), transform 200ms cubic-bezier(.3,.8,.4,1), border-color 200ms",
+          "&:hover": {
+            boxShadow: "0 8px 24px rgba(15,23,42,0.10), 0 2px 6px rgba(15,23,42,0.06)",
+            borderColor: "rgba(15,23,42,0.10)",
+          },
+        },
+      },
+    },
+    MuiPaper: {
+      styleOverrides: {
+        rounded: {
+          borderRadius: 12,
         },
       },
     },
@@ -100,14 +117,39 @@ const theme = createTheme({
       styleOverrides: {
         root: {
           textTransform: "none",
-          borderRadius: 6,
+          borderRadius: 8,
+          fontWeight: 600,
+        },
+        contained: {
+          boxShadow: "0 1px 2px rgba(15,23,42,0.08)",
+          "&:hover": {
+            boxShadow: "0 4px 12px rgba(15,23,42,0.14)",
+          },
         },
       },
     },
     MuiChip: {
       styleOverrides: {
         root: {
-          fontWeight: 500,
+          fontWeight: 600,
+          borderRadius: 8,
+        },
+      },
+    },
+    MuiAppBar: {
+      styleOverrides: {
+        root: {
+          boxShadow: "0 1px 3px rgba(15,23,42,0.12)",
+        },
+      },
+    },
+    MuiListItemButton: {
+      styleOverrides: {
+        root: {
+          borderRadius: 8,
+          marginLeft: 8,
+          marginRight: 8,
+          width: "auto",
         },
       },
     },
