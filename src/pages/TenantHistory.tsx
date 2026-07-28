@@ -270,22 +270,13 @@ const SummarySection: React.FC<{
             ? allYearsData?.yearSections?.[0]?.data // use first year's status if "All Years"
             : getYearlyData(selectedShopNumber, selectedYear);
           const status = yearlyData?.status || "Inactive";
-          const color = status === "Active" ? "green" : "red";
           return (
-            <Typography
-              variant="body2"
-              sx={{
-                color,
-                fontWeight: 600,
-                border: `1px solid ${color}`,
-                borderRadius: "8px",
-                px: 1.5,
-                py: 0.2,
-                fontSize: "0.8rem",
-              }}
-            >
-              {status}
-            </Typography>
+            <Chip
+              label={status}
+              color={status === "Active" ? "success" : "error"}
+              size="small"
+              variant="outlined"
+            />
           );
         })()}
       </Typography>

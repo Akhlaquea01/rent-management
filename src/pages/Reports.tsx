@@ -30,6 +30,7 @@ import { downloadWorkbookSheet } from "../utils/xlsxExport";
 import AsyncStateWrapper from "../components/AsyncStateWrapper";
 import ReportsSkeleton from "../components/skeletons/ReportsSkeleton";
 import toast from 'react-hot-toast';
+import TenantAvatar from "../components/TenantAvatar";
 
 const Reports: React.FC = () => {
   const { state, fetchYearData, isYearLoading } = useRentContext();
@@ -621,17 +622,22 @@ const Reports: React.FC = () => {
                           sx={{
                             backgroundColor: (() => {
                               if (status === "Due") {
-                                return "#ffebee"; // Reddish for Due status
+                                return "status.overdueBg";
                               }
                               if (status === "Partially Paid") {
-                                return "#f5f5f5"; // Grey for Inactive tenant
+                                return "action.hover";
                               }
                               return "inherit";
                             })(),
                           }}
                         >
                           <TableCell>{shop.shopNumber}</TableCell>
-                          <TableCell>{shop.tenant.name}</TableCell>
+                          <TableCell>
+                            <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+                              <TenantAvatar name={shop.tenant.name} size={26} />
+                              {shop.tenant.name}
+                            </Box>
+                          </TableCell>
                           <TableCell align="right">
                             ₹{(shop.rentAmount || 0).toLocaleString()}
                           </TableCell>

@@ -40,6 +40,7 @@ import SendIcon from '@mui/icons-material/Send';
 import { ApiTenantData } from "../types";
 import { sortByShopNumber } from "../utils/shopUtils";
 import toast from 'react-hot-toast';
+import TenantAvatar from "../components/TenantAvatar";
 
 // Utility function to encode text for WhatsApp URL
 const encodeWhatsAppText = (text: string): string => {
@@ -256,7 +257,7 @@ const TenantManagement: React.FC = () => {
 
         {tenantInfo.total_due && tenantInfo.total_due > 0 && (
           <>
-            <Typography variant="body2" sx={{ mb: 0.5, color: '#b71c1c' }}>
+            <Typography variant="body2" sx={{ mb: 0.5, color: 'status.overdue' }}>
               Total Due: <b>₹{tenantInfo.total_due.toLocaleString()}</b>
             </Typography>
             {tenantInfo.due_months && (
@@ -372,13 +373,16 @@ const TenantManagement: React.FC = () => {
     return (
       <Card variant="outlined" sx={{ p: 2 }}>
         <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", mb: 1 }}>
-          <Typography
-            variant="h6"
-            onClick={(e) => handlePopoverOpen(e, tenant)}
-            sx={{ cursor: 'pointer', textDecoration: 'underline', color: '#1976d2' }}
-          >
-            {tenantInfo.tenant_name}
-          </Typography>
+          <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+            <TenantAvatar name={tenantInfo.tenant_name} size={32} />
+            <Typography
+              variant="h6"
+              onClick={(e) => handlePopoverOpen(e, tenant)}
+              sx={{ cursor: 'pointer', textDecoration: 'underline', color: 'primary.main', fontSize: '1.1rem' }}
+            >
+              {tenantInfo.tenant_name}
+            </Typography>
+          </Box>
           <Chip
             label={tenantInfo.status}
             color={tenantInfo.status === "Active" ? "success" : "default"}
@@ -413,8 +417,8 @@ const TenantManagement: React.FC = () => {
         <Typography
           variant="body2"
           sx={hasDues ? {
-            color: '#b71c1c',
-            backgroundColor: '#ffebee',
+            color: 'status.overdue',
+            backgroundColor: 'status.overdueBg',
             fontWeight: 'bold',
             px: 1.5,
             py: 0.5,
@@ -472,9 +476,13 @@ const TenantManagement: React.FC = () => {
             placement="right"
             enterDelay={300}
           >
-            <span style={{ cursor: "pointer", textDecoration: "underline", color: "#1976d2" }}>
-              {tenantInfo.tenant_name}
-            </span>
+            <Box
+              component="span"
+              sx={{ display: "inline-flex", alignItems: "center", gap: 1, cursor: "pointer" }}
+            >
+              <TenantAvatar name={tenantInfo.tenant_name} size={26} />
+              <span style={{ textDecoration: "underline" }}>{tenantInfo.tenant_name}</span>
+            </Box>
           </Tooltip>
         </TableCell>
         <TableCell>{tenant.shop_no}</TableCell>
@@ -492,8 +500,8 @@ const TenantManagement: React.FC = () => {
         <TableCell
           align="right"
           sx={hasDues ? {
-            color: '#b71c1c',
-            backgroundColor: '#ffebee',
+            color: 'status.overdue',
+            backgroundColor: 'status.overdueBg',
             fontWeight: 'bold',
             px: 1.5,
             py: 0.5,
