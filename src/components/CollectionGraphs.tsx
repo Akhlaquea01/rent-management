@@ -4,34 +4,25 @@ import {
   CardContent,
   Box,
   Grid,
+  Typography,
   useTheme,
   useMediaQuery,
 } from '@mui/material';
 import {
-  Chart as ChartJS,
-  CategoryScale,
-  LinearScale,
-  BarElement,
-  Title,
+  BarChart,
+  Bar,
+  AreaChart,
+  Area,
+  PieChart,
+  Pie,
+  Cell,
+  XAxis,
+  YAxis,
+  CartesianGrid,
   Tooltip,
   Legend,
-  ArcElement,
-  PointElement,
-  LineElement,
-} from 'chart.js';
-import { Bar, Doughnut, Line } from 'react-chartjs-2';
-
-ChartJS.register(
-  CategoryScale,
-  LinearScale,
-  BarElement,
-  Title,
-  Tooltip,
-  Legend,
-  ArcElement,
-  PointElement,
-  LineElement
-);
+  ResponsiveContainer,
+} from 'recharts';
 
 interface CollectionGraphsProps {
   shopsArray: any[];
@@ -41,7 +32,6 @@ interface CollectionGraphsProps {
 const CollectionGraphs: React.FC<CollectionGraphsProps> = ({ shopsArray, selectedYear }) => {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('md'));
-
 
   // Calculate monthly collection data
   const getMonthlyCollectionData = () => {
@@ -125,102 +115,8 @@ const CollectionGraphs: React.FC<CollectionGraphsProps> = ({ shopsArray, selecte
     };
   };
 
-  // Removed unused getShopStatusData function
-
   const monthlyData = getMonthlyCollectionData();
   const summary = getCollectionSummary();
-
-  // Chart configurations
-  const monthlyCollectionConfig = {
-    responsive: true,
-    maintainAspectRatio: false,
-    plugins: {
-      legend: {
-        position: 'top' as const,
-      },
-      title: {
-        display: true,
-        text: `Monthly Collection vs Expected - ${selectedYear}`,
-        font: {
-          size: isMobile ? 12 : 14,
-        },
-      },
-    },
-    scales: {
-      y: {
-        beginAtZero: true,
-        ticks: {
-          callback: function (value: any) {
-            return '₹' + value.toLocaleString();
-          },
-        },
-      },
-    },
-  };
-
-  const monthlyCollectionChartData = {
-    labels: monthlyData.map(d => d.month),
-    datasets: [
-      {
-        label: 'Collected',
-        data: monthlyData.map(d => d.collected),
-        backgroundColor: 'rgba(46, 125, 50, 0.8)',
-        borderColor: 'rgba(46, 125, 50, 1)',
-        borderWidth: 1,
-      },
-      {
-        label: 'Expected',
-        data: monthlyData.map(d => d.expected),
-        backgroundColor: 'rgba(33, 150, 243, 0.8)',
-        borderColor: 'rgba(33, 150, 243, 1)',
-        borderWidth: 1,
-      },
-      {
-        label: 'Dues',
-        data: monthlyData.map(d => d.dues),
-        backgroundColor: 'rgba(244, 67, 54, 0.8)',
-        borderColor: 'rgba(244, 67, 54, 1)',
-        borderWidth: 1,
-      },
-    ],
-  };
-
-  const collectionSummaryConfig = {
-    responsive: true,
-    maintainAspectRatio: false,
-    plugins: {
-      legend: {
-        position: 'bottom' as const,
-      },
-      title: {
-        display: true,
-        text: `Collection Summary - ${selectedYear}`,
-        font: {
-          size: isMobile ? 12 : 14,
-        },
-      },
-    },
-  };
-
-  const collectionSummaryData = {
-    labels: ['Collected', 'Pending Dues'],
-    datasets: [
-      {
-        data: [summary.totalCollected, summary.totalDues],
-        backgroundColor: [
-          'rgba(46, 125, 50, 0.8)',
-          'rgba(244, 67, 54, 0.8)',
-        ],
-        borderColor: [
-          'rgba(46, 125, 50, 1)',
-          'rgba(244, 67, 54, 1)',
-        ],
-        borderWidth: 2,
-      },
-    ],
-  };
-
-  // Removed unused shopStatusConfig and shopStatusData
 
   // Collection rate trend (cumulative)
   const getCollectionRateTrend = () => {
@@ -240,47 +136,15 @@ const CollectionGraphs: React.FC<CollectionGraphsProps> = ({ shopsArray, selecte
 
   const collectionRateTrend = getCollectionRateTrend();
 
-  const collectionRateConfig = {
-    responsive: true,
-    maintainAspectRatio: false,
-    plugins: {
-      legend: {
-        position: 'top' as const,
-      },
-      title: {
-        display: true,
-        text: `Cumulative Collection Rate - ${selectedYear}`,
-        font: {
-          size: isMobile ? 12 : 14,
-        },
-      },
-    },
-    scales: {
-      y: {
-        beginAtZero: true,
-        max: 100,
-        ticks: {
-          callback: function (value: any) {
-            return value + '%';
-          },
-        },
-      },
-    },
-  };
+  const collectionSummaryData = [
+    { name: 'Collected', value: summary.totalCollected },
+    { name: 'Pending Dues', value: summary.totalDues },
+  ];
 
-  const collectionRateData = {
-    labels: collectionRateTrend.map(d => d.month),
-    datasets: [
-      {
-        label: 'Collection Rate (%)',
-        data: collectionRateTrend.map(d => d.rate),
-        borderColor: 'rgba(156, 39, 176, 1)',
-        backgroundColor: 'rgba(156, 39, 176, 0.2)',
-        tension: 0.4,
-        fill: true,
-      },
-    ],
-  };
+  const titleFontSize = isMobile ? 12 : 14;
+  const chartHeight = isMobile ? 300 : 400;
+  const currencyTick = (value: number) => `₹${value.toLocaleString()}`;
+  const currencyTooltip = (value: number) => `₹${value.toLocaleString()}`;
 
   return (
     <Box>
@@ -289,8 +153,22 @@ const CollectionGraphs: React.FC<CollectionGraphsProps> = ({ shopsArray, selecte
         <Grid item xs={12} lg={12}>
           <Card>
             <CardContent>
-              <Box sx={{ height: isMobile ? 300 : 400 }}>
-                <Bar data={monthlyCollectionChartData} options={monthlyCollectionConfig} />
+              <Typography align="center" sx={{ fontSize: titleFontSize, fontWeight: 500, mb: 1 }}>
+                Monthly Collection vs Expected - {selectedYear}
+              </Typography>
+              <Box sx={{ height: chartHeight }}>
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={monthlyData}>
+                    <CartesianGrid strokeDasharray="3 3" />
+                    <XAxis dataKey="month" tick={{ fontSize: 12 }} />
+                    <YAxis tick={{ fontSize: 11 }} tickFormatter={currencyTick} width={70} />
+                    <Tooltip formatter={currencyTooltip} />
+                    <Legend />
+                    <Bar dataKey="collected" name="Collected" fill="rgba(46, 125, 50, 0.8)" />
+                    <Bar dataKey="expected" name="Expected" fill="rgba(33, 150, 243, 0.8)" />
+                    <Bar dataKey="dues" name="Dues" fill="rgba(244, 67, 54, 0.8)" />
+                  </BarChart>
+                </ResponsiveContainer>
               </Box>
             </CardContent>
           </Card>
@@ -299,8 +177,32 @@ const CollectionGraphs: React.FC<CollectionGraphsProps> = ({ shopsArray, selecte
         <Grid item xs={12} lg={6}>
           <Card>
             <CardContent>
-              <Box sx={{ height: isMobile ? 300 : 400 }}>
-                <Line data={collectionRateData} options={collectionRateConfig} />
+              <Typography align="center" sx={{ fontSize: titleFontSize, fontWeight: 500, mb: 1 }}>
+                Cumulative Collection Rate - {selectedYear}
+              </Typography>
+              <Box sx={{ height: chartHeight }}>
+                <ResponsiveContainer width="100%" height="100%">
+                  <AreaChart data={collectionRateTrend}>
+                    <CartesianGrid strokeDasharray="3 3" />
+                    <XAxis dataKey="month" tick={{ fontSize: 12 }} />
+                    <YAxis
+                      domain={[0, 100]}
+                      tick={{ fontSize: 11 }}
+                      tickFormatter={(value) => `${value}%`}
+                      width={50}
+                    />
+                    <Tooltip formatter={(value: number) => `${value.toFixed(1)}%`} />
+                    <Legend />
+                    <Area
+                      type="monotone"
+                      dataKey="rate"
+                      name="Collection Rate (%)"
+                      stroke="rgba(156, 39, 176, 1)"
+                      fill="rgba(156, 39, 176, 0.2)"
+                      strokeWidth={2}
+                    />
+                  </AreaChart>
+                </ResponsiveContainer>
               </Box>
             </CardContent>
           </Card>
@@ -308,8 +210,27 @@ const CollectionGraphs: React.FC<CollectionGraphsProps> = ({ shopsArray, selecte
         <Grid item xs={12} lg={6}>
           <Card>
             <CardContent>
-              <Box sx={{ height: isMobile ? 300 : 400 }}>
-                <Doughnut data={collectionSummaryData} options={collectionSummaryConfig} />
+              <Typography align="center" sx={{ fontSize: titleFontSize, fontWeight: 500, mb: 1 }}>
+                Collection Summary - {selectedYear}
+              </Typography>
+              <Box sx={{ height: chartHeight }}>
+                <ResponsiveContainer width="100%" height="100%">
+                  <PieChart>
+                    <Pie
+                      data={collectionSummaryData}
+                      dataKey="value"
+                      nameKey="name"
+                      innerRadius="45%"
+                      outerRadius="75%"
+                      paddingAngle={2}
+                    >
+                      <Cell fill="rgba(46, 125, 50, 0.8)" />
+                      <Cell fill="rgba(244, 67, 54, 0.8)" />
+                    </Pie>
+                    <Tooltip formatter={currencyTooltip} />
+                    <Legend verticalAlign="bottom" />
+                  </PieChart>
+                </ResponsiveContainer>
               </Box>
             </CardContent>
           </Card>
