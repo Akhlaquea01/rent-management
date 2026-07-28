@@ -19,6 +19,7 @@ import {
   Chip,
   Button,
   Tooltip,
+  ButtonBase,
 } from "@mui/material";
 import { Print as PrintIcon } from "@mui/icons-material";
 import { useRentContext } from "../context/RentContext";
@@ -537,9 +538,12 @@ const TenantHistory: React.FC = () => {
         }}
       >
         <Tooltip title={getDuesTooltip()} arrow placement="bottom">
-          <Typography variant="h4" sx={{ cursor: "pointer" }}>
-            Shop History
-          </Typography>
+          <ButtonBase
+            aria-label="Shop history. Shows total dues broken down by year."
+            sx={{ borderRadius: 1, px: 0.5, mx: -0.5 }}
+          >
+            <Typography variant="h4">Shop History</Typography>
+          </ButtonBase>
         </Tooltip>
         {currentData && (
           <Button

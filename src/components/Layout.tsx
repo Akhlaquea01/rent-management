@@ -48,6 +48,8 @@ const menuItems = [
   { text: "Expenditure Dashboard", icon: <TrendingUpIcon />, path: "/expenditure" },
 ];
 
+const navItemHeight = 44;
+
 const Layout: React.FC<LayoutProps> = ({ children }) => {
   const [mobileOpen, setMobileOpen] = useState(false);
   const theme = useTheme();
@@ -55,6 +57,7 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
   const navigate = useNavigate();
   const location = useLocation();
   const { logout } = useAuth();
+  const activeIndex = menuItems.findIndex((item) => item.path === location.pathname);
 
   const handleDrawerToggle = () => {
     setMobileOpen(!mobileOpen);
@@ -85,37 +88,63 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
         </Typography>
       </Toolbar>
       <Divider />
-      <List>
-        {menuItems.map((item) => (
-          <ListItem key={item.text} disablePadding>
-            <ListItemButton
-              selected={location.pathname === item.path}
-              onClick={() => handleNavigation(item.path)}
-              sx={{
-                "&.Mui-selected": {
-                  backgroundColor: "primary.light",
-                  color: "primary.contrastText",
-                  "&:hover": {
-                    backgroundColor: "primary.main",
-                  },
-                },
-              }}
-            >
-              <ListItemIcon
-                sx={{
-                  color:
-                    location.pathname === item.path
-                      ? "primary.contrastText"
-                      : "inherit",
-                }}
-              >
-                {item.icon}
-              </ListItemIcon>
-              <ListItemText primary={item.text} />
-            </ListItemButton>
-          </ListItem>
-        ))}
-      </List>
+      <Box sx={{ position: "relative", py: 1 }}>
+        <Box
+          sx={{
+            position: "absolute",
+            left: 0,
+            top: 8,
+            width: 3,
+            height: navItemHeight,
+            borderRadius: 1,
+            bgcolor: "primary.main",
+            opacity: activeIndex >= 0 ? 1 : 0,
+            transform: `translateY(${activeIndex >= 0 ? activeIndex * navItemHeight : 0}px)`,
+            transition: (t) =>
+              t.transitions.create(["transform", "opacity"], {
+                duration: t.transitions.duration.standard,
+                easing: t.transitions.easing.easeInOut,
+              }),
+          }}
+        />
+        <List sx={{ py: 0 }}>
+          {menuItems.map((item) => {
+            const isActive = location.pathname === item.path;
+            return (
+              <ListItem key={item.text} disablePadding>
+                <ListItemButton
+                  selected={isActive}
+                  aria-current={isActive ? "page" : undefined}
+                  onClick={() => handleNavigation(item.path)}
+                  sx={{
+                    height: navItemHeight,
+                    transition: (t) =>
+                      t.transitions.create(["background-color", "color"], {
+                        duration: t.transitions.duration.shorter,
+                      }),
+                    "&.Mui-selected": {
+                      backgroundColor: "primary.light",
+                      color: "primary.contrastText",
+                      "&:hover": {
+                        backgroundColor: "primary.main",
+                      },
+                    },
+                  }}
+                >
+                  <ListItemIcon
+                    sx={{
+                      color: isActive ? "primary.contrastText" : "inherit",
+                    }}
+                  >
+                    {item.icon}
+                  </ListItemIcon>
+                  <ListItemText primary={item.text} />
+                </ListItemButton>
+              </ListItem>
+            );
+          })}
+        </List>
+      </Box>
     </div>
   );
 
@@ -196,7 +225,7 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
       <Box
         component="nav"
         sx={{ width: { md: drawerWidth }, flexShrink: { md: 0 } }}
-        aria-label="mailbox folders"
+        aria-label="Main navigation"
       >
         <Drawer
           variant="temporary"
@@ -239,7 +268,9 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
           minWidth: 0,
         }}
       >
-        {children}
+        <Box key={location.pathname} className="page-enter">
+          {children}
+        </Box>
       </Box>
     </Box>
   );

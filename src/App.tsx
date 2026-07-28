@@ -1,7 +1,7 @@
 import React from "react";
 import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
 import { ThemeProvider } from "@mui/material/styles";
-import { CssBaseline, Box } from "@mui/material";
+import { CssBaseline, Box, CircularProgress, Alert, Button, Typography } from "@mui/material";
 import { Toaster } from "react-hot-toast";
 import './styles/global.css';
 import theme from "./theme";
@@ -21,7 +21,7 @@ import { RentProvider, useRentContext } from "./context/RentContext";
 import { AuthProvider, useAuth } from "./context/AuthContext";
 
 function AppContent() {
-  const { state } = useRentContext();
+  const { state, forceRefresh } = useRentContext();
   const { isAuthenticated, login } = useAuth();
   const { loading, error } = state;
 
@@ -30,12 +30,49 @@ function AppContent() {
     return <Login onLogin={login} />;
   }
 
-  if (loading)
-    return <div style={{ padding: 40, fontSize: 20 }}>Loading data...</div>;
-  if (error)
+  if (loading) {
     return (
-      <div style={{ padding: 40, fontSize: 20, color: "red" }}>{error}</div>
+      <Box
+        sx={{
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+          justifyContent: "center",
+          minHeight: "100vh",
+          gap: 2,
+        }}
+      >
+        <CircularProgress />
+        <Typography color="text.secondary">Loading data…</Typography>
+      </Box>
     );
+  }
+
+  if (error) {
+    return (
+      <Box
+        sx={{
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          minHeight: "100vh",
+          p: 3,
+        }}
+      >
+        <Alert
+          severity="error"
+          sx={{ maxWidth: 480 }}
+          action={
+            <Button color="inherit" size="small" onClick={forceRefresh}>
+              Retry
+            </Button>
+          }
+        >
+          {error}
+        </Alert>
+      </Box>
+    );
+  }
 
   return (
     <Router
