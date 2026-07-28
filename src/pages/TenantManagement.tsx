@@ -39,6 +39,7 @@ import SendIcon from '@mui/icons-material/Send';
 
 import { ApiTenantData } from "../types";
 import { sortByShopNumber } from "../utils/shopUtils";
+import toast from 'react-hot-toast';
 
 // Utility function to encode text for WhatsApp URL
 const encodeWhatsAppText = (text: string): string => {
@@ -310,7 +311,7 @@ const TenantManagement: React.FC = () => {
     // Check if tenant can receive messages
     if (!canSendWhatsApp(tenant)) {
       const reason = tenantInfo.status !== 'Active' ? 'tenant is inactive' : 'mobile number is missing or invalid';
-      alert(`Cannot send message: ${reason}`);
+      toast.error(`Cannot send message: ${reason}`);
       return;
     }
 
@@ -348,7 +349,7 @@ const TenantManagement: React.FC = () => {
     });
 
     if (tenantsToMessage.length === 0) {
-      alert(`No eligible tenants found for ${bulkMessageType === 'dues' ? 'dues' : 'NOC'} messages. Make sure tenants are active and have valid mobile numbers.`);
+      toast.error(`No eligible tenants found for ${bulkMessageType === 'dues' ? 'dues' : 'NOC'} messages. Make sure tenants are active and have valid mobile numbers.`);
       return;
     }
 
@@ -359,7 +360,7 @@ const TenantManagement: React.FC = () => {
       }, index * 2000); // 2 second delay between messages
     });
 
-    alert(`Opening WhatsApp for ${tenantsToMessage.length} eligible tenants. Messages will be sent with 2-second intervals.`);
+    toast.success(`Opening WhatsApp for ${tenantsToMessage.length} eligible tenants. Messages will be sent with 2-second intervals.`);
   };
 
   // Common card content for mobile view

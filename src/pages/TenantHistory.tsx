@@ -25,6 +25,7 @@ import { Print as PrintIcon } from "@mui/icons-material";
 import { useRentContext } from "../context/RentContext";
 import { sortByShopNumber } from "../utils/shopUtils";
 import { exportSlicedHtmlToPdf } from "../utils/pdfExport";
+import toast from 'react-hot-toast';
 
 // Types for better type safety
 interface MonthlyData {
@@ -690,7 +691,7 @@ const TenantHistory: React.FC = () => {
                 await exportSlicedHtmlToPdf(htmlContent, fileName);
               } catch (error) {
                 console.error("Error generating PDF:", error);
-                alert("Error generating PDF. Please try again.");
+                toast.error("Error generating PDF. Please try again.");
               }
             }}
           >

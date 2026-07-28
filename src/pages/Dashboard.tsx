@@ -29,6 +29,7 @@ import {
 } from '@mui/icons-material';
 import { useRentContext } from "../context/RentContext";
 import { exportPagedHtmlToPdf } from "../utils/pdfExport";
+import toast from 'react-hot-toast';
 import CollectionGraphs from "../components/CollectionGraphs";
 import AsyncStateWrapper from "../components/AsyncStateWrapper";
 import DashboardSkeleton from "../components/skeletons/DashboardSkeleton";
@@ -363,7 +364,7 @@ const Dashboard: React.FC = () => {
                         await exportPagedHtmlToPdf(createPaginatedHTMLTables(), `ShopsWithDues_${timestamp}.pdf`);
                       } catch (error) {
                         console.error('Error generating PDF:', error);
-                        alert('Error generating PDF. Please try again.');
+                        toast.error('Error generating PDF. Please try again.');
                       }
                     }}
                   />

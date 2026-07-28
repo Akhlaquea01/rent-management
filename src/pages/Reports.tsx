@@ -29,6 +29,7 @@ import { exportPagedHtmlToPdf } from "../utils/pdfExport";
 import { downloadWorkbookSheet } from "../utils/xlsxExport";
 import AsyncStateWrapper from "../components/AsyncStateWrapper";
 import ReportsSkeleton from "../components/skeletons/ReportsSkeleton";
+import toast from 'react-hot-toast';
 
 const Reports: React.FC = () => {
   const { state, fetchYearData, isYearLoading } = useRentContext();
@@ -339,7 +340,7 @@ const Reports: React.FC = () => {
                 );
               } catch (error) {
                 console.error('Error generating PDF:', error);
-                alert('Error generating PDF. Please try again.');
+                toast.error('Error generating PDF. Please try again.');
               }
             }}
           >
