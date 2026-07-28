@@ -23,6 +23,7 @@ import * as XLSX from 'xlsx';
 import { useRentContext } from "../context/RentContext";
 import { sortByShopNumber } from "../utils/shopUtils";
 import { downloadWorkbookSheet } from "../utils/xlsxExport";
+import AsyncStateWrapper from "../components/AsyncStateWrapper";
 
 const AdvanceTracker: React.FC = () => {
   const { state } = useRentContext();
@@ -103,6 +104,12 @@ const AdvanceTracker: React.FC = () => {
   };
 
   return (
+    <AsyncStateWrapper
+      loading={false}
+      isEmpty={allShops.length === 0}
+      emptyMessage="No advance transaction data available."
+      skeleton={null}
+    >
     <Box>
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
         <Typography variant="h4" gutterBottom>
@@ -220,6 +227,7 @@ const AdvanceTracker: React.FC = () => {
         </Grid>
       </Grid>
     </Box>
+    </AsyncStateWrapper>
   );
 };
 

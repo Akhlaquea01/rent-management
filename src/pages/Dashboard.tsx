@@ -30,6 +30,8 @@ import {
 import { useRentContext } from "../context/RentContext";
 import { exportPagedHtmlToPdf } from "../utils/pdfExport";
 import CollectionGraphs from "../components/CollectionGraphs";
+import AsyncStateWrapper from "../components/AsyncStateWrapper";
+import DashboardSkeleton from "../components/skeletons/DashboardSkeleton";
 
 
 
@@ -128,10 +130,9 @@ const Dashboard: React.FC = () => {
 
 
 
-  if (loading && loadedYears.length === 0) return <div>Loading...</div>;
-  if (error && error.includes(selectedYear)) return <div style={{ color: "red" }}>{error}</div>;
-  if (!data || !data.years) return <div>No data available.</div>;
-  const shops = data.years[selectedYear]?.shops || {};
+  const isLoadingThisYear = isYearLoading(selectedYear) || (loading && !data?.years?.[selectedYear]);
+  const yearError = error && error.includes(selectedYear) ? error : null;
+  const shops = data?.years?.[selectedYear]?.shops || {};
 
   // Compute dashboard stats from new data structure
   const shopsArray = Object.entries(shops).map(
@@ -192,6 +193,14 @@ const Dashboard: React.FC = () => {
     );
 
   return (
+    <AsyncStateWrapper
+      loading={isLoadingThisYear}
+      error={yearError}
+      onRetry={() => fetchYearData(selectedYear)}
+      isEmpty={totalShops === 0}
+      emptyMessage={`No data available for ${selectedYear}.`}
+      skeleton={<DashboardSkeleton />}
+    >
     <Box>
       <Box sx={{ display: "flex", alignItems: "center", gap: 2, mb: 3 }}>
         <Typography variant="h4" gutterBottom sx={{ mb: 0 }}>
@@ -456,6 +465,7 @@ const Dashboard: React.FC = () => {
         </Grid>
       </Grid>
     </Box>
+    </AsyncStateWrapper>
   );
 };
 

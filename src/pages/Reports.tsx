@@ -27,10 +27,12 @@ import { calculateTotalDues } from "../utils/duesCalculator";
 import { sortByShopNumber } from "../utils/shopUtils";
 import { exportPagedHtmlToPdf } from "../utils/pdfExport";
 import { downloadWorkbookSheet } from "../utils/xlsxExport";
+import AsyncStateWrapper from "../components/AsyncStateWrapper";
+import ReportsSkeleton from "../components/skeletons/ReportsSkeleton";
 
 const Reports: React.FC = () => {
   const { state, fetchYearData, isYearLoading } = useRentContext();
-  const { data } = state;
+  const { data, loading, error } = state;
   const now = new Date();
   const currentYear = new Date().getFullYear(); // Use actual current year
   const currentMonth = now.getMonth(); // 0-based
@@ -183,6 +185,9 @@ const Reports: React.FC = () => {
   const monthlyStats = getMonthlyStats();
   const yearlyStats = getYearlyStats();
 
+  const isLoadingThisYear = isYearLoading(selectedYear.toString()) || (loading && !data.years[selectedYear.toString()]);
+  const yearError = error && error.includes(selectedYear.toString()) ? error : null;
+
   const getStatusColor = (status: string) => {
     switch (status) {
       case "Paid":
@@ -197,6 +202,14 @@ const Reports: React.FC = () => {
   };
 
   return (
+    <AsyncStateWrapper
+      loading={isLoadingThisYear}
+      error={yearError}
+      onRetry={() => fetchYearData(selectedYear.toString())}
+      isEmpty={shopsArray.length === 0}
+      emptyMessage={`No shop data available for ${selectedYear}.`}
+      skeleton={<ReportsSkeleton />}
+    >
     <Box>
       <Box
         sx={{
@@ -803,6 +816,7 @@ const Reports: React.FC = () => {
         </Paper>
       </Box>
     </Box>
+    </AsyncStateWrapper>
   );
 };
 
