@@ -12,9 +12,6 @@ import {
   Chip,
   Button,
   TextField,
-  Checkbox,
-  FormControlLabel,
-  FormGroup,
   IconButton,
   Dialog,
   DialogTitle,
@@ -27,12 +24,10 @@ import {
   TableHead,
   TableRow,
   TablePagination,
-  Drawer,
   CircularProgress,
   Alert,
   Tabs,
   Tab,
-  Slider,
   Tooltip,
   Badge
 } from '@mui/material';
@@ -64,6 +59,9 @@ import {
   ResponsiveContainer,
   ComposedChart
 } from 'recharts';
+import { getCategoryColor } from '../utils/expenditureColors';
+import ChartTooltip from '../components/charts/ChartTooltip';
+import FilterDrawer from '../components/expenditure/FilterDrawer';
 // API endpoint for expenditure data
 const EXPENDITURE_API_URL = '/api/expenses';
 
@@ -110,49 +108,6 @@ const SHORT_MONTH_NAMES = [
   'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
   'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
 ];
-
-// Category color mapping
-const getCategoryColor = (category: string): string => {
-  const categoryColors: { [key: string]: string } = {
-    'Family': '#E91E63',
-    'HouseHold': '#4CAF50',
-    'Vehicle Maintenance': '#607D8B',
-    'Other': '#9E9E9E',
-    'Utility & Bills': '#FF9800',
-    'Home Maintenance': '#795548',
-    'Transport': '#2196F3',
-    'Fuel & Transportation': '#00BCD4',
-    'Food': '#FF5722',
-    'Shopping': '#9C27B0',
-    'Gifts & Donations': '#E91E63',
-  };
-  return categoryColors[category] || '#757575';
-};
-
-// Custom Tooltip Component for Timeline
-const CustomTooltip = ({ active, payload, label, mode }: any) => {
-  if (active && payload && payload.length) {
-    return (
-      <Box
-        sx={{
-          backgroundColor: 'rgba(255, 255, 255, 0.95)',
-          border: '1px solid #ccc',
-          borderRadius: 1,
-          padding: 2,
-          boxShadow: 2,
-        }}
-      >
-        <Typography variant="body2" sx={{ fontWeight: 'bold', mb: 1 }}>
-          {mode === 'showAll' ? `Period: ${label}` : mode === 'yearly' ? `Month: ${label}` : `Day: ${label}`}
-        </Typography>
-        <Typography variant="body2" color="primary">
-          Amount: ₹{payload[0].value.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-        </Typography>
-      </Box>
-    );
-  }
-  return null;
-};
 
 // Custom Tooltip for Stacked Bar Charts
 const StackedBarTooltip = ({ active, payload, label }: any) => {
@@ -204,56 +159,6 @@ const StackedBarTooltip = ({ active, payload, label }: any) => {
             </Typography>
           </Box>
         </Box>
-      </Box>
-    );
-  }
-  return null;
-};
-
-// Custom Tooltip for Yearly Chart (simple, non-stacked)
-const YearlyTooltip = ({ active, payload, label }: any) => {
-  if (active && payload && payload.length) {
-    return (
-      <Box
-        sx={{
-          backgroundColor: 'rgba(255, 255, 255, 0.95)',
-          border: '1px solid #ccc',
-          borderRadius: 1,
-          padding: 2,
-          boxShadow: 2,
-        }}
-      >
-        <Typography variant="body2" sx={{ fontWeight: 'bold', mb: 1 }}>
-          Year: {label}
-        </Typography>
-        <Typography variant="body2" color="primary">
-          Total: ₹{payload[0].value.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-        </Typography>
-      </Box>
-    );
-  }
-  return null;
-};
-
-// Custom Tooltip for Cumulative Chart
-const CumulativeTooltip = ({ active, payload, label }: any) => {
-  if (active && payload && payload.length) {
-    return (
-      <Box
-        sx={{
-          backgroundColor: 'rgba(255, 255, 255, 0.95)',
-          border: '1px solid #ccc',
-          borderRadius: 1,
-          padding: 2,
-          boxShadow: 2,
-        }}
-      >
-        <Typography variant="body2" sx={{ fontWeight: 'bold', mb: 1 }}>
-          Date: {label}
-        </Typography>
-        <Typography variant="body2" color="primary">
-          Cumulative: ₹{payload[0].value.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-        </Typography>
       </Box>
     );
   }
@@ -882,7 +787,12 @@ const ExpenditureDashboard: React.FC = () => {
                 width={60}
               />
               <RechartsTooltip
-                content={<CustomTooltip mode={showAllData ? 'showAll' : (yearlyMode ? 'yearly' : 'daily')} />}
+                content={
+                  <ChartTooltip
+                    labelPrefix={showAllData ? 'Period' : (yearlyMode ? 'Month' : 'Day')}
+                    valueLabel="Amount"
+                  />
+                }
               />
               <Line
                 type="monotone"
@@ -963,7 +873,7 @@ const ExpenditureDashboard: React.FC = () => {
                 tickFormatter={(value) => `₹${(value / 1000).toFixed(0)}k`}
                 width={60}
               />
-              <RechartsTooltip content={<YearlyTooltip />} />
+              <RechartsTooltip content={<ChartTooltip labelPrefix="Year" valueLabel="Total" />} />
               <RechartsLegend wrapperStyle={{ fontSize: '12px' }} />
               <Bar dataKey="total" fill="#4CAF50" />
             </RechartsBarChart>
@@ -1048,7 +958,7 @@ const ExpenditureDashboard: React.FC = () => {
                 tickFormatter={(value) => `₹${(value / 1000).toFixed(0)}k`}
                 width={60}
               />
-              <RechartsTooltip content={<CumulativeTooltip />} />
+              <RechartsTooltip content={<ChartTooltip labelPrefix="Date" valueLabel="Cumulative" />} />
               <RechartsLegend wrapperStyle={{ fontSize: '12px' }} />
               <Line type="monotone" dataKey="cumulative" stroke="#9C27B0" strokeWidth={2} />
             </LineChart>
@@ -1676,117 +1586,16 @@ const ExpenditureDashboard: React.FC = () => {
       </Card>
 
       {/* Filter Drawer */}
-      <Drawer anchor="right" open={drawerOpen} onClose={() => setDrawerOpen(false)}>
-        <Box sx={{ width: { xs: '100vw', sm: 400 }, p: 3 }}>
-          <Box display="flex" justifyContent="space-between" alignItems="center" mb={3}>
-            <Typography variant="h6">Filters</Typography>
-            <IconButton onClick={() => setDrawerOpen(false)}>
-              <Close />
-            </IconButton>
-          </Box>
-
-          <FormControl fullWidth sx={{ mb: 2 }}>
-            <InputLabel>Year</InputLabel>
-            <Select
-              value={tempFilters.year}
-              onChange={e => setTempFilters({ ...tempFilters, year: e.target.value })}
-              label="Year"
-            >
-              <MenuItem value="">All Years</MenuItem>
-              {availableYears.map(year => (
-                <MenuItem key={year} value={year}>
-                  {year}
-                </MenuItem>
-              ))}
-            </Select>
-          </FormControl>
-
-          <TextField
-            fullWidth
-            type="date"
-            label="From Date"
-            value={tempFilters.dateRange.from}
-            onChange={e =>
-              setTempFilters({
-                ...tempFilters,
-                dateRange: { ...tempFilters.dateRange, from: e.target.value }
-              })
-            }
-            InputLabelProps={{ shrink: true }}
-            sx={{ mb: 2 }}
-          />
-
-          <TextField
-            fullWidth
-            type="date"
-            label="To Date"
-            value={tempFilters.dateRange.to}
-            onChange={e =>
-              setTempFilters({
-                ...tempFilters,
-                dateRange: { ...tempFilters.dateRange, to: e.target.value }
-              })
-            }
-            InputLabelProps={{ shrink: true }}
-            sx={{ mb: 2 }}
-          />
-
-          <Typography variant="subtitle2" sx={{ mb: 1 }}>
-            Amount Range: ₹{tempFilters.amountRange[0].toLocaleString()} - ₹{tempFilters.amountRange[1].toLocaleString()}
-          </Typography>
-          <Slider
-            value={tempFilters.amountRange}
-            onChange={(_, newValue) =>
-              setTempFilters({ ...tempFilters, amountRange: newValue as [number, number] })
-            }
-            min={0}
-            max={1000000}
-            step={1000}
-            valueLabelDisplay="auto"
-            valueLabelFormat={(value) => `₹${(value / 1000).toFixed(0)}k`}
-            sx={{ mb: 3 }}
-          />
-
-          <Typography variant="subtitle2" sx={{ mb: 1 }}>
-            Categories
-          </Typography>
-          <FormGroup sx={{ mb: 3, maxHeight: 300, overflow: 'auto' }}>
-            {allCategories.map(category => (
-              <FormControlLabel
-                key={category}
-                control={
-                  <Checkbox
-                    checked={tempFilters.categories.includes(category)}
-                    onChange={e => {
-                      if (e.target.checked) {
-                        setTempFilters({
-                          ...tempFilters,
-                          categories: [...tempFilters.categories, category]
-                        });
-                      } else {
-                        setTempFilters({
-                          ...tempFilters,
-                          categories: tempFilters.categories.filter(c => c !== category)
-                        });
-                      }
-                    }}
-                  />
-                }
-                label={category}
-              />
-            ))}
-          </FormGroup>
-
-          <Box display="flex" gap={2}>
-            <Button variant="contained" onClick={handleApplyFilters} fullWidth>
-              Apply
-            </Button>
-            <Button variant="outlined" onClick={handleResetFilters} fullWidth>
-              Reset
-            </Button>
-          </Box>
-        </Box>
-      </Drawer>
+      <FilterDrawer
+        open={drawerOpen}
+        onClose={() => setDrawerOpen(false)}
+        tempFilters={tempFilters}
+        setTempFilters={setTempFilters}
+        availableYears={availableYears}
+        allCategories={allCategories}
+        onApply={handleApplyFilters}
+        onReset={handleResetFilters}
+      />
 
       {/* Transaction Detail Modal */}
       <Dialog open={transactionModalOpen} onClose={() => setTransactionModalOpen(false)} maxWidth="sm" fullWidth>
