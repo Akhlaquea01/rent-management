@@ -38,6 +38,7 @@ import SearchIcon from '@mui/icons-material/Search';
 import SendIcon from '@mui/icons-material/Send';
 
 import { ApiTenantData } from "../types";
+import { sortByShopNumber } from "../utils/shopUtils";
 
 // Utility function to encode text for WhatsApp URL
 const encodeWhatsAppText = (text: string): string => {
@@ -143,15 +144,6 @@ const TenantManagement: React.FC = () => {
     fetchTenantData();
   }, []);
 
-  // Parse shop number for sorting
-  const parseShopNumber = (shopNum: string) => {
-    const match = shopNum.match(/^(\d+)(?:-(\w+))?$/);
-    return {
-      number: match ? parseInt(match[1], 10) : 0,
-      suffix: match?.[2] || ''
-    };
-  };
-
   // Calculate statistics for all tenants (for counts)
   const allTenantStats = useMemo(() => {
     const activeCount = tenantData.filter(t => t.tenant.status === 'Active').length;
@@ -183,16 +175,7 @@ const TenantManagement: React.FC = () => {
     }
 
     // Sort by shop number
-    return filtered.sort((a, b) => {
-      const shopA = parseShopNumber(a.shop_no);
-      const shopB = parseShopNumber(b.shop_no);
-
-      if (shopA.number !== shopB.number) {
-        return shopA.number - shopB.number;
-      }
-
-      return shopA.suffix.localeCompare(shopB.suffix);
-    });
+    return sortByShopNumber(filtered, (item) => item.shop_no);
   }, [tenantData, searchTerm, statusFilter]);
 
   // Calculate statistics for filtered data

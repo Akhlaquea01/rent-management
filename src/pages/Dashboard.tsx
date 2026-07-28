@@ -28,8 +28,7 @@ import {
   FileDownload as FileDownloadIcon,
 } from '@mui/icons-material';
 import { useRentContext } from "../context/RentContext";
-import jsPDF from "jspdf";
-import html2canvas from "html2canvas";
+import { exportPagedHtmlToPdf } from "../utils/pdfExport";
 import CollectionGraphs from "../components/CollectionGraphs";
 
 
@@ -349,72 +348,10 @@ const Dashboard: React.FC = () => {
                           return tables.join('');
                         };
 
-                        // Create temporary element
-                        const tempDiv = document.createElement('div');
-                        tempDiv.innerHTML = createPaginatedHTMLTables();
-                        tempDiv.style.position = 'absolute';
-                        tempDiv.style.left = '-9999px';
-                        tempDiv.style.top = '-9999px';
-                        document.body.appendChild(tempDiv);
-
-                        try {
-                          // Create PDF with proper page handling
-                          const pdf = new jsPDF('portrait', 'mm', 'a4');
-                          const imgWidth = 210;
-                          const pageHeight = 295;
-                          const margin = 10;
-                          const contentWidth = imgWidth - (2 * margin);
-
-                          // Get all page elements
-                          const pageElements = tempDiv.querySelectorAll('div[style*="page-break-after"]');
-                          
-                          for (let i = 0; i < pageElements.length; i++) {
-                            if (i > 0) {
-                              pdf.addPage();
-                            }
-
-                            // Create a temporary container for this page
-                            const pageContainer = document.createElement('div');
-                            pageContainer.appendChild(pageElements[i].cloneNode(true));
-                            pageContainer.style.position = 'absolute';
-                            pageContainer.style.left = '-9999px';
-                            pageContainer.style.top = '-9999px';
-                            pageContainer.style.width = '210mm';
-                            document.body.appendChild(pageContainer);
-
-                            try {
-                              // Capture this page as canvas
-                              const canvas = await html2canvas(pageContainer, {
-                                scale: 2,
-                                useCORS: true,
-                                allowTaint: true,
-                                backgroundColor: '#ffffff',
-                                width: 794, // A4 width in pixels at 96 DPI
-                                height: 1123 // A4 height in pixels at 96 DPI
-                              });
-
-                              // Add image to PDF
-                              const imgData = canvas.toDataURL('image/png');
-                              const imgHeight = (canvas.height * imgWidth) / canvas.width;
-                              
-                              // Center the image on the page
-                              const yOffset = (pageHeight - imgHeight) / 2;
-                              pdf.addImage(imgData, 'PNG', margin, yOffset, contentWidth, imgHeight);
-                            } finally {
-                              // Clean up page container
-                              document.body.removeChild(pageContainer);
-                            }
-                          }
-
-                          // Save the PDF
-                          const now = new Date();
-                          const pad = (n: number) => n.toString().padStart(2, "0");
-                          const timestamp = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}_${pad(now.getHours())}-${pad(now.getMinutes())}-${pad(now.getSeconds())}`;
-                          pdf.save(`ShopsWithDues_${timestamp}.pdf`);
-                        } finally {
-                          // Clean up
-                          document.body.removeChild(tempDiv);
-                        }
+                        const now = new Date();
+                        const pad = (n: number) => n.toString().padStart(2, "0");
+                        const timestamp = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}_${pad(now.getHours())}-${pad(now.getMinutes())}-${pad(now.getSeconds())}`;
+                        await exportPagedHtmlToPdf(createPaginatedHTMLTables(), `ShopsWithDues_${timestamp}.pdf`);
                       } catch (error) {
                         console.error('Error generating PDF:', error);
                         alert('Error generating PDF. Please try again.');

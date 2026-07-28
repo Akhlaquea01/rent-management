@@ -22,10 +22,11 @@ import {
 } from '@mui/material';
 import { Download as DownloadIcon } from '@mui/icons-material';
 import * as XLSX from 'xlsx';
-import jsPDF from 'jspdf';
-import html2canvas from 'html2canvas';
 import { useRentContext } from "../context/RentContext";
 import { calculateTotalDues } from "../utils/duesCalculator";
+import { sortByShopNumber } from "../utils/shopUtils";
+import { exportPagedHtmlToPdf } from "../utils/pdfExport";
+import { downloadWorkbookSheet } from "../utils/xlsxExport";
 
 const Reports: React.FC = () => {
   const { state, fetchYearData, isYearLoading } = useRentContext();
@@ -79,33 +80,17 @@ const Reports: React.FC = () => {
   // Get shops for selected year
   const selectedYearShops = data.years[selectedYear.toString()]?.shops || {};
 
-  // Parse shop number for sorting
-  const parseShopNumber = (shopNum: string) => {
-    const match = shopNum.match(/^(\d+)(?:-(\w+))?$/);
-    return {
-      number: match ? parseInt(match[1], 10) : 0,
-      suffix: match?.[2] || ''
-    };
-  };
-
   // Compute stats from new data structure and sort by shop number
   // Filter out inactive shops
-  const shopsArray = Object.entries(selectedYearShops)
-    .map(([shopNumber, shop]: [string, any]) => ({
-      shopNumber,
-      ...shop,
-    }))
-    .filter((shop: any) => shop.tenant.status === "Active") // Only include active shops
-    .sort((a, b) => {
-      const shopA = parseShopNumber(a.shopNumber);
-      const shopB = parseShopNumber(b.shopNumber);
-
-      if (shopA.number !== shopB.number) {
-        return shopA.number - shopB.number;
-      }
-
-      return shopA.suffix.localeCompare(shopB.suffix);
-    });
+  const shopsArray = sortByShopNumber(
+    Object.entries(selectedYearShops)
+      .map(([shopNumber, shop]: [string, any]) => ({
+        shopNumber,
+        ...shop,
+      }))
+      .filter((shop: any) => shop.tenant.status === "Active"), // Only include active shops
+    (shop: any) => shop.shopNumber
+  );
 
   const totalShops = shopsArray.length; // Now only active shops
   const activeShops = totalShops; // All shops in array are active
@@ -334,71 +319,14 @@ const Reports: React.FC = () => {
                 return tables.join('');
               };
 
-              // Create temporary element
-              const tempDiv = document.createElement('div');
-              tempDiv.innerHTML = createPaginatedHTMLTables();
-              tempDiv.style.position = 'absolute';
-              tempDiv.style.left = '-9999px';
-              tempDiv.style.top = '-9999px';
-              document.body.appendChild(tempDiv);
-
               try {
-                // Create PDF with proper page handling
-                const pdf = new jsPDF('portrait', 'mm', 'a4');
-                const imgWidth = 210;
-                const pageHeight = 295;
-                const margin = 10;
-                const contentWidth = imgWidth - (2 * margin);
-
-                // Get all page elements
-                const pageElements = tempDiv.querySelectorAll('div[style*="page-break-after"]');
-
-                for (let i = 0; i < pageElements.length; i++) {
-                  if (i > 0) {
-                    pdf.addPage();
-                  }
-
-                  // Create a temporary container for this page
-                  const pageContainer = document.createElement('div');
-                  pageContainer.appendChild(pageElements[i].cloneNode(true));
-                  pageContainer.style.position = 'absolute';
-                  pageContainer.style.left = '-9999px';
-                  pageContainer.style.top = '-9999px';
-                  pageContainer.style.width = '210mm';
-                  document.body.appendChild(pageContainer);
-
-                  try {
-                    // Capture this page as canvas
-                    const canvas = await html2canvas(pageContainer, {
-                      scale: 2,
-                      useCORS: true,
-                      allowTaint: true,
-                      backgroundColor: '#ffffff',
-                      width: 794, // A4 width in pixels at 96 DPI
-                      height: 1123 // A4 height in pixels at 96 DPI
-                    });
-
-                    // Add image to PDF
-                    const imgData = canvas.toDataURL('image/png');
-                    const imgHeight = (canvas.height * imgWidth) / canvas.width;
-
-                    // Center the image on the page
-                    const yOffset = (pageHeight - imgHeight) / 2;
-                    pdf.addImage(imgData, 'PNG', margin, yOffset, contentWidth, imgHeight);
-                  } finally {
-                    // Clean up page container
-                    document.body.removeChild(pageContainer);
-                  }
-                }
-
-                // Save the PDF
-                pdf.save(`MonthlyReport_${selectedYear}_${monthName}.pdf`);
+                await exportPagedHtmlToPdf(
+                  createPaginatedHTMLTables(),
+                  `MonthlyReport_${selectedYear}_${monthName}.pdf`
+                );
               } catch (error) {
                 console.error('Error generating PDF:', error);
                 alert('Error generating PDF. Please try again.');
-              } finally {
-                // Clean up
-                document.body.removeChild(tempDiv);
               }
             }}
           >
@@ -509,9 +437,7 @@ const Reports: React.FC = () => {
                 ...monthCols.map(() => ({ wch: 10 })),
               ];
               // Create workbook and export
-              const wb = XLSX.utils.book_new();
-              XLSX.utils.book_append_sheet(wb, ws, "AnnualReport");
-              XLSX.writeFile(wb, `AnnualReport_${selectedYear}_tabular.xlsx`);
+              downloadWorkbookSheet(ws, "AnnualReport", `AnnualReport_${selectedYear}_tabular.xlsx`);
             }}
           >
             Export Annual Report

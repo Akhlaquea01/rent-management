@@ -21,6 +21,8 @@ import {
 } from '@mui/material';
 import * as XLSX from 'xlsx';
 import { useRentContext } from "../context/RentContext";
+import { sortByShopNumber } from "../utils/shopUtils";
+import { downloadWorkbookSheet } from "../utils/xlsxExport";
 
 const AdvanceTracker: React.FC = () => {
   const { state } = useRentContext();
@@ -42,33 +44,16 @@ const AdvanceTracker: React.FC = () => {
     }
   });
 
-  // Parse shop number for sorting
-  const parseShopNumber = (shopNum: string) => {
-    const match = shopNum.match(/^(\d+)(?:-(\w+))?$/);
-    return {
-      number: match ? parseInt(match[1], 10) : 0,
-      suffix: match?.[2] || ''
-    };
-  };
-
-  const allShops = Array.from(shopTenantMap.entries())
-    .map(([shopNumber, tenantInfo]) => ({
+  const allShops = sortByShopNumber(
+    Array.from(shopTenantMap.entries()).map(([shopNumber, tenantInfo]) => ({
       shopNumber,
       name: tenantInfo.name,
       phoneNumber: tenantInfo.phoneNumber,
       email: tenantInfo.email,
       status: tenantInfo.status,
-    }))
-    .sort((a, b) => {
-      const shopA = parseShopNumber(a.shopNumber);
-      const shopB = parseShopNumber(b.shopNumber);
-
-      if (shopA.number !== shopB.number) {
-        return shopA.number - shopB.number;
-      }
-
-      return shopA.suffix.localeCompare(shopB.suffix);
-    });
+    })),
+    (shop) => shop.shopNumber
+  );
 
   // Set initial selectedShop only on mount
   const [selectedShop, setSelectedShop] = useState(() => allShops[0]?.shopNumber || "");
@@ -114,9 +99,7 @@ const AdvanceTracker: React.FC = () => {
       };
     });
     const ws = XLSX.utils.json_to_sheet(exportData);
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, "Advance Summary");
-    XLSX.writeFile(wb, "advance_tracker.xlsx");
+    downloadWorkbookSheet(ws, "Advance Summary", "advance_tracker.xlsx");
   };
 
   return (

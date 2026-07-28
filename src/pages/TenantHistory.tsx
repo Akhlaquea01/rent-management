@@ -23,8 +23,8 @@ import {
 } from "@mui/material";
 import { Print as PrintIcon } from "@mui/icons-material";
 import { useRentContext } from "../context/RentContext";
-import jsPDF from 'jspdf';
-import html2canvas from 'html2canvas';
+import { sortByShopNumber } from "../utils/shopUtils";
+import { exportSlicedHtmlToPdf } from "../utils/pdfExport";
 
 // Types for better type safety
 interface MonthlyData {
@@ -356,32 +356,16 @@ const TenantHistory: React.FC = () => {
     );
   });
 
-  // Parse shop number for sorting
-  const parseShopNumber = (shopNum: string) => {
-    const match = shopNum.match(/^(\d+)(?:-(\w+))?$/);
-    return {
-      number: match ? parseInt(match[1], 10) : 0,
-      suffix: match?.[2] || ''
-    };
-  };
-
   // Get unique active shops and sort by shop number
-  const activeShops = allShops
-    .filter((shop) => shop.tenant.status === "Active" || shop.tenant.status === "Inactive")
-    .filter(
-      (shop, index, self) =>
-        index === self.findIndex((s) => s.shopNumber === shop.shopNumber)
-    )
-    .sort((a, b) => {
-      const shopA = parseShopNumber(a.shopNumber);
-      const shopB = parseShopNumber(b.shopNumber);
-
-      if (shopA.number !== shopB.number) {
-        return shopA.number - shopB.number;
-      }
-
-      return shopA.suffix.localeCompare(shopB.suffix);
-    });
+  const activeShops = sortByShopNumber(
+    allShops
+      .filter((shop) => shop.tenant.status === "Active" || shop.tenant.status === "Inactive")
+      .filter(
+        (shop, index, self) =>
+          index === self.findIndex((s) => s.shopNumber === shop.shopNumber)
+      ),
+    (shop) => shop.shopNumber
+  );
 
   // Helper: get only months that exist in the JSON data
   const getMonthsFromData = (shop: any) => {
@@ -551,15 +535,6 @@ const TenantHistory: React.FC = () => {
             startIcon={<PrintIcon />}
             onClick={async () => {
               try {
-                const tempDiv = document.createElement("div");
-                tempDiv.style.position = "absolute";
-                tempDiv.style.left = "-9999px";
-                tempDiv.style.top = "-9999px";
-                tempDiv.style.width = "210mm"; // A4 width
-                tempDiv.style.backgroundColor = "white";
-                tempDiv.style.padding = "15px";
-                tempDiv.style.fontFamily = "Arial, sans-serif";
-
                 const selectedShop = activeShops.find(
                   (s) => s.shopNumber === selectedShopNumber
                 );
@@ -710,48 +685,9 @@ const TenantHistory: React.FC = () => {
                   </div>
                 `;
 
-                tempDiv.innerHTML = htmlContent;
-                document.body.appendChild(tempDiv);
-
-                // Generate PDF
-                const canvas = await html2canvas(tempDiv, {
-                  scale: 2,
-                  useCORS: true,
-                  allowTaint: true,
-                  backgroundColor: "#ffffff",
-                });
-
-                const imgData = canvas.toDataURL("image/png", 1.0);
-                const pdf = new jsPDF("portrait", "mm", "a4");
-                const pdfWidth = pdf.internal.pageSize.getWidth();
-                const pdfHeight = pdf.internal.pageSize.getHeight();
-
-                const canvasWidth = canvas.width;
-                const canvasHeight = canvas.height;
-
-                const ratio = canvasWidth / pdfWidth;
-                const imgHeight = canvasHeight / ratio;
-
-                let heightLeft = imgHeight;
-                let position = 0;
-
-                pdf.addImage(imgData, "PNG", 0, position, pdfWidth, imgHeight);
-                heightLeft -= pdfHeight;
-
-                while (heightLeft > 0) {
-                  position = -heightLeft;
-                  pdf.addPage();
-                  pdf.addImage(imgData, "PNG", 0, position, pdfWidth, imgHeight);
-                  heightLeft -= pdfHeight;
-                }
-
-                // Clean up
-                document.body.removeChild(tempDiv);
-
-                // Download the PDF
                 const fileName = `RentSummary_${selectedShopNumber}_${selectedYear}_${new Date().toISOString().split("T")[0]
                   }.pdf`;
-                pdf.save(fileName);
+                await exportSlicedHtmlToPdf(htmlContent, fileName);
               } catch (error) {
                 console.error("Error generating PDF:", error);
                 alert("Error generating PDF. Please try again.");
