@@ -442,5 +442,3 @@ export const useRentContext = () => {
   return context;
 };
 
-// Export for backward compatibility (replaces useRentStore)
-export const useRentStore = useRentContext;
