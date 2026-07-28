@@ -20,6 +20,8 @@ import {
   Button,
   Tooltip,
   ButtonBase,
+  useTheme,
+  useMediaQuery,
 } from "@mui/material";
 import { Print as PrintIcon } from "@mui/icons-material";
 import { useRentContext } from "../context/RentContext";
@@ -69,10 +71,11 @@ const RentHistoryTables: React.FC<{
   allYearsData: AllYearsData | null;
   getYearlyData: (shopNumber: string, year: string) => YearlyData | null;
   isPrintView?: boolean;
-}> = ({ selectedYear, selectedShopNumber, allYearsData, getYearlyData, isPrintView = false }) => {
+  isMobile?: boolean;
+}> = ({ selectedYear, selectedShopNumber, allYearsData, getYearlyData, isPrintView = false, isMobile = false }) => {
   const tableProps = {
     showChip: !isPrintView,
-    size: isPrintView ? "small" as const : "medium" as const,
+    size: isPrintView || isMobile ? "small" as const : "medium" as const,
     component: isPrintView ? Box : Paper,
   };
 
@@ -312,6 +315,8 @@ const TenantHistory: React.FC = () => {
   const { data } = state;
   const [selectedShopNumber, setSelectedShopNumber] = useState("");
   const [selectedYear, setSelectedYear] = useState<string>(new Date().getFullYear().toString());
+  const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down("sm"));
 
   // Available years to fetch (2019 to current year)
   const availableYears = React.useMemo(() => {
@@ -765,6 +770,7 @@ const TenantHistory: React.FC = () => {
                 selectedShopNumber={selectedShopNumber}
                 allYearsData={allYearsData}
                 getYearlyData={getYearlyData}
+                isMobile={isMobile}
               />
             </CardContent>
           </Card>

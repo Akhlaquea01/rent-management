@@ -563,69 +563,84 @@ const TenantManagement: React.FC = () => {
           </Typography>
         </Box>
 
-        <Box sx={{
-          display: 'grid',
-          gridTemplateColumns: isMobile ? '1fr 1fr' : 'repeat(6, 1fr)',
-          gap: 2,
-          p: 2,
-          backgroundColor: 'grey.50',
-          borderRadius: 2,
-          border: '1px solid',
-          borderColor: 'grey.200'
-        }}>
-          <Box sx={{ textAlign: 'center' }}>
-            <Typography variant="h6" color="textSecondary">
-              {allTenantStats.totalCount}
-            </Typography>
-            <Typography variant="body2" color="textSecondary">
-              Total Tenants
-            </Typography>
-          </Box>
+        <Grid
+          container
+          spacing={2}
+          sx={{
+            p: 2,
+            m: 0,
+            width: '100%',
+            backgroundColor: 'grey.50',
+            borderRadius: 2,
+            border: '1px solid',
+            borderColor: 'grey.200'
+          }}
+        >
+          <Grid item xs={6} sm={4} md={2}>
+            <Box sx={{ textAlign: 'center' }}>
+              <Typography variant="h6" color="textSecondary">
+                {allTenantStats.totalCount}
+              </Typography>
+              <Typography variant="body2" color="textSecondary">
+                Total Tenants
+              </Typography>
+            </Box>
+          </Grid>
 
-          <Box sx={{ textAlign: 'center' }}>
-            <Typography variant="h6" color="success.main">
-              {allTenantStats.activeCount}
-            </Typography>
-            <Typography variant="body2" color="textSecondary">
-              Active
-            </Typography>
-          </Box>
+          <Grid item xs={6} sm={4} md={2}>
+            <Box sx={{ textAlign: 'center' }}>
+              <Typography variant="h6" color="success.main">
+                {allTenantStats.activeCount}
+              </Typography>
+              <Typography variant="body2" color="textSecondary">
+                Active
+              </Typography>
+            </Box>
+          </Grid>
 
-          <Box sx={{ textAlign: 'center' }}>
-            <Typography variant="h6" color="text.secondary">
-              {allTenantStats.inactiveCount}
-            </Typography>
-            <Typography variant="body2" color="textSecondary">
-              Inactive
-            </Typography>
-          </Box>
+          <Grid item xs={6} sm={4} md={2}>
+            <Box sx={{ textAlign: 'center' }}>
+              <Typography variant="h6" color="text.secondary">
+                {allTenantStats.inactiveCount}
+              </Typography>
+              <Typography variant="body2" color="textSecondary">
+                Inactive
+              </Typography>
+            </Box>
+          </Grid>
 
-          <Box sx={{ textAlign: 'center' }}>
-            <Typography variant="h6" color="primary.main">
-              ₹{filteredStats.totalAdvance.toLocaleString()}
-            </Typography>
-            <Typography variant="body2" color="textSecondary">
-              Total Advance
-            </Typography>
-          </Box>
-          <Box sx={{ textAlign: 'center' }}>
-            <Typography variant="h6" color="primary.main">
-              ₹{filteredStats.advanceRemaining.toLocaleString()}
-            </Typography>
-            <Typography variant="body2" color="textSecondary">
-              Advance Remaining
-            </Typography>
-          </Box>
+          <Grid item xs={6} sm={4} md={2}>
+            <Box sx={{ textAlign: 'center' }}>
+              <Typography variant="h6" color="primary.main">
+                ₹{filteredStats.totalAdvance.toLocaleString()}
+              </Typography>
+              <Typography variant="body2" color="textSecondary">
+                Total Advance
+              </Typography>
+            </Box>
+          </Grid>
+          <Grid item xs={6} sm={4} md={2}>
+            <Box sx={{ textAlign: 'center' }}>
+              <Typography variant="h6" color="primary.main">
+                ₹{filteredStats.advanceRemaining.toLocaleString()}
+              </Typography>
+              <Typography variant="body2" color="textSecondary">
+                Advance Remaining
+              </Typography>
+            </Box>
+          </Grid>
 
-          <Box sx={{ textAlign: 'center' }}>
-            <Typography variant="h6" color="error.main">
-              ₹{filteredStats.totalDues.toLocaleString()}
-            </Typography>
-            <Typography variant="body2" color="textSecondary">
-              Total Dues
-            </Typography>
-          </Box>
-        </Box>
+          <Grid item xs={6} sm={4} md={2}>
+            <Box sx={{ textAlign: 'center' }}>
+              <Typography variant="h6" color="error.main">
+                ₹{filteredStats.totalDues.toLocaleString()}
+              </Typography>
+              <Typography variant="body2" color="textSecondary">
+                Total Dues
+              </Typography>
+            </Box>
+          </Grid>
+        </Grid>
       </Box>
 
       <Box sx={{ mb: 3, display: 'flex', gap: 2, flexWrap: 'wrap', alignItems: 'center' }}>

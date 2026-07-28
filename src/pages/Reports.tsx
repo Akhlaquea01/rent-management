@@ -20,7 +20,7 @@ import {
   Button,
   Divider,
 } from '@mui/material';
-import { Download as DownloadIcon } from '@mui/icons-material';
+import { PictureAsPdf as PdfIcon, GridOn as ExcelIcon } from '@mui/icons-material';
 import * as XLSX from 'xlsx';
 import { useRentContext } from "../context/RentContext";
 import { calculateTotalDues } from "../utils/duesCalculator";
@@ -224,7 +224,8 @@ const Reports: React.FC = () => {
         <Box>
           <Button
             variant="outlined"
-            startIcon={<DownloadIcon />}
+            color="error"
+            startIcon={<PdfIcon />}
             sx={{ mr: 1 }}
             onClick={async () => {
               // Export Monthly Report as PDF with Hindi support using html2canvas
@@ -344,11 +345,12 @@ const Reports: React.FC = () => {
               }
             }}
           >
-            Export Monthly Report
+            Export Monthly Report (PDF)
           </Button>
           <Button
             variant="outlined"
-            startIcon={<DownloadIcon />}
+            color="success"
+            startIcon={<ExcelIcon />}
             onClick={() => {
               // Export Annual Report (tabular, styled)
               const now = new Date();
@@ -454,7 +456,7 @@ const Reports: React.FC = () => {
               downloadWorkbookSheet(ws, "AnnualReport", `AnnualReport_${selectedYear}_tabular.xlsx`);
             }}
           >
-            Export Annual Report
+            Export Annual Report (Excel)
           </Button>
         </Box>
       </Box>

@@ -150,7 +150,7 @@ const CollectionGraphs: React.FC<CollectionGraphsProps> = ({ shopsArray, selecte
     <Box>
       {/* Charts */}
       <Grid container spacing={isMobile ? 2 : 3}>
-        <Grid item xs={12} lg={12}>
+        <Grid item xs={12}>
           <Card>
             <CardContent>
               <Typography align="center" sx={{ fontSize: titleFontSize, fontWeight: 500, mb: 1 }}>
@@ -174,7 +174,7 @@ const CollectionGraphs: React.FC<CollectionGraphsProps> = ({ shopsArray, selecte
           </Card>
         </Grid>
 
-        <Grid item xs={12} lg={6}>
+        <Grid item xs={12} md={6}>
           <Card>
             <CardContent>
               <Typography align="center" sx={{ fontSize: titleFontSize, fontWeight: 500, mb: 1 }}>
@@ -207,7 +207,7 @@ const CollectionGraphs: React.FC<CollectionGraphsProps> = ({ shopsArray, selecte
             </CardContent>
           </Card>
         </Grid>
-        <Grid item xs={12} lg={6}>
+        <Grid item xs={12} md={6}>
           <Card>
             <CardContent>
               <Typography align="center" sx={{ fontSize: titleFontSize, fontWeight: 500, mb: 1 }}>

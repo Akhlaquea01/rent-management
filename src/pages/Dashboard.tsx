@@ -19,6 +19,7 @@ import {
   MenuItem,
   Switch,
   FormControlLabel,
+  IconButton,
 } from '@mui/material';
 import {
   People as PeopleIcon,
@@ -332,9 +333,11 @@ const Dashboard: React.FC = () => {
                     label="Include Inactive"
                     sx={{ fontSize: "0.875rem" }}
                   />
-                  <FileDownloadIcon
-                    sx={{ cursor: "pointer", ml: 1 }}
-                    titleAccess="Export to PDF"
+                  <IconButton
+                    aria-label="Export to PDF"
+                    title="Export to PDF"
+                    size="small"
+                    sx={{ ml: 1 }}
                     onClick={async () => {
                       try {
                         // Create paginated HTML tables with proper page breaks
@@ -405,7 +408,9 @@ const Dashboard: React.FC = () => {
                         toast.error('Error generating PDF. Please try again.');
                       }
                     }}
-                  />
+                  >
+                    <FileDownloadIcon fontSize="small" />
+                  </IconButton>
                 </Box>
               </Typography>
               {isMobile ? (
