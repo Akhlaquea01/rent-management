@@ -20,7 +20,15 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const filter: Record<string, any> = {};
 
     if (year && typeof year === "string") {
-      filter.txn_date = { $regex: `^${year}` };
+      // txn_date is stored as a BSON Date, not a string, so a $regex
+      // filter here always matches zero documents - use a date range.
+      const yearNum = parseInt(year, 10);
+      if (!isNaN(yearNum)) {
+        filter.txn_date = {
+          $gte: new Date(Date.UTC(yearNum, 0, 1)),
+          $lt: new Date(Date.UTC(yearNum + 1, 0, 1)),
+        };
+      }
     }
 
     if (category && typeof category === "string") {
