@@ -1,5 +1,6 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { getDb } from "../_lib/mongodb";
+import { toNum } from "../_lib/num";
 
 // The live consumer of expenses.json today is ExpenditureDashboard.tsx, which
 // expects a SpendingData shape - { [year]: { [month]: { incomeDetails, expense_details } } } -
@@ -78,7 +79,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
       spendingData[year][month].expense_details.push({
         date: txnDate.toISOString(),
-        amount: doc.amount ?? 0,
+        amount: toNum(doc.amount),
         category: doc.category ?? "Other",
         description: doc.description ?? "",
         sub_category: doc.sub_category ?? "",

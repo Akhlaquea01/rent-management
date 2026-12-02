@@ -1,5 +1,6 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { getDb } from "../_lib/mongodb";
+import { toNum } from "../_lib/num";
 
 // Reads the advance_transactions collection (per-event deposit/deduction log,
 // backfilled by scripts/reconcile-mongo.ts from data.json) and groups it by
@@ -54,7 +55,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       grouped[shopNo].push({
         name: doc.name ?? undefined,
         type: doc.type,
-        amount: doc.amount ?? 0,
+        amount: toNum(doc.amount),
         date: doc.date ? new Date(doc.date).toISOString() : "",
         description: doc.description ?? "",
         phoneNumber: doc.phoneNumber ?? undefined,

@@ -1,5 +1,6 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { getDb } from "../_lib/mongodb";
+import { toNum, toNumOrNull } from "../_lib/num";
 
 // Matches src/types/index.ts's ApiTenantData - the shape TenantManagement.tsx
 // already expects from today's tenant.json.
@@ -85,16 +86,16 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         address: doc.address ?? "",
         comment: doc.comment ?? null,
         id_number: doc.id_number ?? "",
-        total_due: doc.total_due ?? null,
+        total_due: toNumOrNull(doc.total_due),
         due_months: doc.due_months ?? null,
         tenant_name: doc.tenant_name,
         tenant_name_hindi: doc.tenant_name_hindi ?? "",
-        advance_paid: doc.advance_paid ?? null,
+        advance_paid: toNumOrNull(doc.advance_paid),
         fathers_name: doc.fathers_name ?? "",
-        monthly_rent: doc.monthly_rent ?? 0,
+        monthly_rent: toNum(doc.monthly_rent),
         mobile_number: doc.mobile_number ?? "",
         agreement_status: doc.agreement_status ?? "",
-        advance_remaining: doc.advance_remaining ?? null,
+        advance_remaining: toNumOrNull(doc.advance_remaining),
       },
     }));
 

@@ -1,5 +1,6 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { getDb } from "../_lib/mongodb";
+import { toNum } from "../_lib/num";
 
 // rent_ledger.payment_status / partially_paid -> the app's MonthlyData.status enum.
 function normalizeStatus(
@@ -140,7 +141,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
       for (const doc of unpaidLedgerDocs) {
         const unpaid =
-          (doc.monthly_rent || 0) - (doc.amount_paid || 0) - (doc.advance_deducted || 0);
+          toNum(doc.monthly_rent) - toNum(doc.amount_paid) - toNum(doc.advance_deducted);
         if (unpaid > 0) {
           let entry = historicalDuesByShop.get(doc.shop_no);
           if (!entry) {
@@ -163,12 +164,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const monthlyData: Record<string, any> = {};
       shopLedgerDocs.forEach((doc: any) => {
         monthlyData[doc.rent_month] = {
-          rent: doc.monthly_rent ?? 0,
-          paid: doc.amount_paid ?? 0,
+          rent: toNum(doc.monthly_rent),
+          paid: toNum(doc.amount_paid),
           status: normalizeStatus(doc.payment_status, doc.partially_paid),
           date: doc.payment_date ? new Date(doc.payment_date).toISOString() : "",
           comment: doc.Comments ?? "",
-          advanceUsed: doc.advance_deducted ?? 0,
+          advanceUsed: toNum(doc.advance_deducted),
         };
       });
 
@@ -176,10 +177,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const fallbackName = snapshotDoc?.tenant_name ?? shopLedgerDocs[0]?.tenant_name ?? "Unknown";
 
       const histDues = historicalDuesByShop.get(shopNo);
-      const totalDuesVal = snapshotDoc?.total_dues ?? (
-        isPastYear
-          ? histDues?.totalDues ?? 0
-          : tenantDoc?.total_due ?? 0
+      const totalDuesVal = toNum(
+        snapshotDoc?.total_dues ?? (
+          isPastYear
+            ? histDues?.totalDues ?? 0
+            : tenantDoc?.total_due ?? 0
+        )
       );
       const dueMonthsVal = snapshotDoc?.due_months ?? (
         isPastYear
@@ -204,8 +207,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           total_due: totalDuesVal,
           due_months: Array.isArray(dueMonthsVal) ? dueMonthsVal.join(", ") : dueMonthsVal,
         },
-        rentAmount: snapshotDoc?.rent_amount ?? tenantDoc?.monthly_rent ?? shopLedgerDocs[0]?.monthly_rent ?? 0,
-        advanceAmount: snapshotDoc?.advance_amount ?? tenantDoc?.advance_remaining ?? tenantDoc?.advance_paid ?? 0,
+        rentAmount: toNum(snapshotDoc?.rent_amount ?? tenantDoc?.monthly_rent ?? shopLedgerDocs[0]?.monthly_rent),
+        advanceAmount: toNum(snapshotDoc?.advance_amount ?? tenantDoc?.advance_remaining ?? tenantDoc?.advance_paid),
         previousYearDues: {
           totalDues: totalDuesVal,
           dueMonths: dueMonthsVal,
