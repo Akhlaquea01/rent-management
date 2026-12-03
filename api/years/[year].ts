@@ -95,33 +95,48 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       list.push(doc);
     }
 
+    const currentYear = new Date().getFullYear();
+    const isPastYear = year < currentYear;
+    const isCurrentYear = year === currentYear;
+
+    const tenantProjection = {
+      shop_no: 1,
+      tenant_name: 1,
+      tenant_name_hindi: 1,
+      mobile_number: 1,
+      email: 1,
+      address: 1,
+      status: 1,
+      agreement_status: 1,
+      total_due: 1,
+      due_months: 1,
+      monthly_rent: 1,
+      advance_paid: 1,
+      advance_remaining: 1,
+    };
+
+    // Current year (all-shops view): also include tenants with no ledger rows this year
+    // who still owe dues or hold an advance (e.g. former tenants), otherwise those
+    // balances silently drop out of the dashboard totals.
+    let tenantDocs: any[];
+    if (isCurrentYear && !shopNoParam) {
+      tenantDocs = await db.collection("tenant_details").find({}, { projection: tenantProjection }).toArray();
+      for (const t of tenantDocs) {
+        if (t.shop_no && !shopNoSet.has(t.shop_no) && (toNum(t.total_due) > 0 || toNum(t.advance_remaining) > 0)) {
+          shopNoSet.add(t.shop_no);
+        }
+      }
+    }
     const shopNumbers = Array.from(shopNoSet);
 
-    const tenantDocs = shopNumbers.length
-      ? await db
-          .collection("tenant_details")
-          .find(
-            { shop_no: { $in: shopNumbers } },
-            {
-              projection: {
-                shop_no: 1,
-                tenant_name: 1,
-                tenant_name_hindi: 1,
-                mobile_number: 1,
-                email: 1,
-                address: 1,
-                status: 1,
-                agreement_status: 1,
-                total_due: 1,
-                due_months: 1,
-                monthly_rent: 1,
-                advance_paid: 1,
-                advance_remaining: 1,
-              },
-            }
-          )
-          .toArray()
-      : [];
+    if (!(isCurrentYear && !shopNoParam)) {
+      tenantDocs = shopNumbers.length
+        ? await db
+            .collection("tenant_details")
+            .find({ shop_no: { $in: shopNumbers } }, { projection: tenantProjection })
+            .toArray()
+        : [];
+    }
     const tenantByShop = new Map<string, any>(
       tenantDocs.map((d: any) => [d.shop_no, d])
     );
@@ -135,10 +150,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const snapshotByShop = new Map<string, any>(
       snapshotDocs.map((d: any) => [d.shop_no, d])
     );
-
-    const currentYear = new Date().getFullYear();
-    const isPastYear = year < currentYear;
-    const isCurrentYear = year === currentYear;
 
     // For past years, query rent_ledger up to requested year to compute point-in-time dues
     const historicalDuesByShop = new Map<string, { totalDues: number; dueMonths: string[] }>();
@@ -245,7 +256,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           due_months: dueMonthsVal.join(", "),
         },
         rentAmount: toNum(snapshotDoc?.rent_amount ?? tenantDoc?.monthly_rent ?? shopLedgerDocs[0]?.monthly_rent),
-        advanceAmount: toNum(snapshotDoc?.advance_amount ?? tenantDoc?.advance_remaining ?? tenantDoc?.advance_paid),
+        advanceAmount: toNum(
+          isCurrentYear && tenantDoc
+            ? tenantDoc.advance_remaining ?? tenantDoc.advance_paid ?? snapshotDoc?.advance_amount
+            : snapshotDoc?.advance_amount ?? tenantDoc?.advance_remaining ?? tenantDoc?.advance_paid
+        ),
         previousYearDues: {
           totalDues: totalDuesVal,
           dueMonths: dueMonthsVal,
