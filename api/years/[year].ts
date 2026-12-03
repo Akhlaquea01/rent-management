@@ -16,6 +16,22 @@ function normalizeStatus(
   return "Pending";
 }
 
+const MONTHS = [
+  "January", "February", "March", "April", "May", "June",
+  "July", "August", "September", "October", "November", "December",
+];
+
+// tenant_details.due_months is stored as "Aug-26, Oct-26"; the rest of the app
+// uses "August 2026" (same as past-year dues), so normalise to that.
+function normalizeDueMonth(token: string): string {
+  const m = token.trim().match(/^([A-Za-z]+)[-\s](\d{2}|\d{4})$/);
+  if (!m) return token.trim();
+  const idx = MONTHS.findIndex((x) => x.toLowerCase().startsWith(m[1].slice(0, 3).toLowerCase()));
+  if (idx < 0) return token.trim();
+  const yr = m[2].length === 2 ? `20${m[2]}` : m[2];
+  return `${MONTHS[idx]} ${yr}`;
+}
+
 // Joins tenant_details + rent_ledger for one year into the existing
 // { shops: { [shopNumber]: ShopData } } shape RentContext.fetchYearData expects,
 // so the reducer and every page reading state.data.years[year] need no changes.
@@ -122,6 +138,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     const currentYear = new Date().getFullYear();
     const isPastYear = year < currentYear;
+    const isCurrentYear = year === currentYear;
 
     // For past years, query rent_ledger up to requested year to compute point-in-time dues
     const historicalDuesByShop = new Map<string, { totalDues: number; dueMonths: string[] }>();
@@ -177,23 +194,43 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const fallbackName = snapshotDoc?.tenant_name ?? shopLedgerDocs[0]?.tenant_name ?? "Unknown";
 
       const histDues = historicalDuesByShop.get(shopNo);
-      const totalDuesVal = toNum(
-        snapshotDoc?.total_dues ?? (
+      let totalDuesVal: number;
+      let dueMonthsVal: string[];
+
+      if (isCurrentYear && tenantDoc) {
+        // Current year: tenant_details is the live record. annual_shop_snapshots is a
+        // frozen copy and shows stale (often 0) dues. On top of it, any month the ledger
+        // still marks unpaid (and which has fallen due) that tenant_details missed is added.
+        totalDuesVal = toNum(tenantDoc.total_due);
+        dueMonthsVal = tenantDoc.due_months
+          ? String(tenantDoc.due_months).split(",").map(normalizeDueMonth).filter(Boolean)
+          : [];
+        const nowMonthIdx = new Date().getMonth();
+        for (const doc of shopLedgerDocs) {
+          const monthIdx = MONTHS.indexOf(doc.rent_month);
+          if (monthIdx < 0 || monthIdx > nowMonthIdx) continue;
+          if (normalizeStatus(doc.payment_status, doc.partially_paid) === "Paid") continue;
+          const unpaid =
+            toNum(doc.monthly_rent) - toNum(doc.amount_paid) - toNum(doc.advance_deducted);
+          const label = `${doc.rent_month} ${year}`;
+          if (unpaid > 0 && !dueMonthsVal.includes(label)) {
+            dueMonthsVal.push(label);
+            totalDuesVal += unpaid;
+          }
+        }
+      } else {
+        totalDuesVal = toNum(
+          snapshotDoc?.total_dues ?? (isPastYear ? histDues?.totalDues ?? 0 : tenantDoc?.total_due ?? 0)
+        );
+        const raw = snapshotDoc?.due_months ?? (
           isPastYear
-            ? histDues?.totalDues ?? 0
-            : tenantDoc?.total_due ?? 0
-        )
-      );
-      const dueMonthsVal = snapshotDoc?.due_months ?? (
-        isPastYear
-          ? histDues?.dueMonths ?? []
-          : tenantDoc?.due_months
-          ? String(tenantDoc.due_months)
-              .split(",")
-              .map((s: string) => s.trim())
-              .filter(Boolean)
-          : []
-      );
+            ? histDues?.dueMonths ?? []
+            : tenantDoc?.due_months
+            ? String(tenantDoc.due_months).split(",").map(normalizeDueMonth).filter(Boolean)
+            : []
+        );
+        dueMonthsVal = Array.isArray(raw) ? raw : String(raw).split(",").map((x) => x.trim()).filter(Boolean);
+      }
 
       shops[shopNo] = {
         tenant: {
@@ -205,7 +242,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           status: tenantDoc?.status ?? "Inactive",
           agreementDate: tenantDoc?.agreement_status ?? "",
           total_due: totalDuesVal,
-          due_months: Array.isArray(dueMonthsVal) ? dueMonthsVal.join(", ") : dueMonthsVal,
+          due_months: dueMonthsVal.join(", "),
         },
         rentAmount: toNum(snapshotDoc?.rent_amount ?? tenantDoc?.monthly_rent ?? shopLedgerDocs[0]?.monthly_rent),
         advanceAmount: toNum(snapshotDoc?.advance_amount ?? tenantDoc?.advance_remaining ?? tenantDoc?.advance_paid),
